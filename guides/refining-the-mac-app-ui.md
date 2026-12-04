@@ -11,6 +11,8 @@ Pico's Mac app is a native settings window with General, Providers & Accounts, M
 
 The app reads and changes configuration through `pico`'s commands, not by opening the settings document itself. Provider sign-in and credential management still use [Pico's commands](running-pico-in-sesh.md); Providers & Accounts is not connected yet. The app does not change OMP configuration or register an agent in Sesh. Sample-data mode has been removed.
 
+The behavior this guide describes is specified in [Mac App UI Workspace](../proposals/0005-mac-app-ui-workspace.md) and [Pico-Owned Configuration](../proposals/0007-pico-owned-configuration.md).
+
 ## How to use it
 
 Use a Mac running macOS 27 with full Xcode selected and this checkout's pinned mise/Tuist tools installed. This is an unsigned local development build, not a Homebrew app release.

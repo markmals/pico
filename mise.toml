@@ -16,8 +16,8 @@ lockfile = true
 bun = "1.4.4"
 # hk's version must match the `amends`/`import` URLs in hk.pkl — bump both together.
 hk = "2.8.1"
-# `tools/status.ts` reads the pull request through `gh`; the hk `actionlint` step
-# and CI check the workflows with the same pinned binary.
+# `workbench workflow status` reads the pull request through `gh`; the hk `actionlint`
+# step and CI check the workflows with the same pinned binary.
 gh = "2.103.2"
 actionlint = "1.7.12"
 worktrunk = "0.81.0" # provides `wt`
@@ -98,12 +98,12 @@ depends = ["test", "macos:check"]
 run = ["hk check --all", "mise run validate"]
 
 [tasks.validate]
-description = "Check proposals, policies, decisions and guides against the record rules"
-run = "bun tools/validate.ts"
+description = "Check the project's records and its Workbench setup"
+run = ["workbench records validate --output text", "workbench project validate --output text"]
 
 [tasks.status]
-description = "Where the work stands: current phase, next action, who acts"
-run = "bun tools/status.ts"
+description = "Where the work stands: current phase, next action, who acts, and Beads"
+run = "workbench workflow status --output text"
 
 [tasks."beads:sync"]
 description = "Sync this machine's Beads replica with the project's remote"

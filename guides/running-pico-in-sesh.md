@@ -1,17 +1,6 @@
 ---
 id: guide.running-pico-in-sesh
 title: Running Pico in Sesh
-describes:
-    [
-        proposal.0001,
-        proposal.0002,
-        proposal.0003,
-        proposal.0004,
-        proposal.0006,
-        proposal.0007,
-        proposal.0008,
-        proposal.0009,
-    ]
 ---
 
 # Running Pico in Sesh

@@ -1,7 +1,6 @@
 ---
 id: guide.refining-the-mac-app-ui
 title: Refining the Mac App UI
-describes: [proposal.0005, proposal.0007]
 ---
 
 # Refining the Mac App UI

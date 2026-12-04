@@ -9,7 +9,7 @@ lockfile = true
 [tools]
 # The Workbench package: the `workbench` CLI and the process, rules, skills and templates
 # harnesses load from `.workbench`, which the postinstall hook below links to this release.
-"github:markmals/workbench" = "3.1.0"
+"github:markmals/workbench" = "3.2.0"
 # The only JavaScript runtime here: package manager, test runner, and the
 # interpreter for the zero-dependency TypeScript in tools/ and the skill helpers
 # under .agents/skills. `@types/bun` in package.json tracks this pin.

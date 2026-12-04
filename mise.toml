@@ -7,6 +7,9 @@
 lockfile = true
 
 [tools]
+# The Workbench package: the `workbench` CLI and the process, rules, skills and templates
+# harnesses load from `.workbench`, which the postinstall hook below links to this release.
+"github:markmals/workbench" = "3.1.0"
 # The only JavaScript runtime here: package manager, test runner, and the
 # interpreter for the zero-dependency TypeScript in tools/ and the skill helpers
 # under .agents/skills. `@types/bun` in package.json tracks this pin.
@@ -31,6 +34,9 @@ uv = "0.13.6"
 # node_modules/.bin stays off PATH: every shim in it starts with
 # `#!/usr/bin/env node`. The tasks below run those same devDependency binaries as
 # `bun run --bun <bin>`, which needs no Node executable.
+
+[hooks]
+postinstall = 'ln -sfn "$(mise where github:markmals/workbench)" "{{config_root}}/.workbench"'
 
 # ── The uniform surface ──────────────────────────────────────────────────────
 

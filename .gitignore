@@ -9,6 +9,9 @@ node_modules
 # the absolute path of this machine's Bun, so it is machine-local by construction.
 .build/
 
+# The Workbench package link: machine-local, recreated by `mise install`.
+.workbench
+
 # Local credentials
 .env
 .env.*

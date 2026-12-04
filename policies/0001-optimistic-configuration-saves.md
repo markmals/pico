@@ -3,7 +3,6 @@ id: policy.0001
 title: Optimistic Configuration Saves
 status: active
 established-by: proposal.0007
-supersedes: []
 ---
 
 # Optimistic Configuration Saves

@@ -2,7 +2,8 @@
 
 <!-- No proposal? Say why instead: a correction whose intent already exists, or look-and-feel polish. Then check only the phase items that apply. -->
 
-- Implements: <!-- [proposal.NNNN](../proposals/NNNN-slug.md), "none — correction with established intent", or "none — look-and-feel polish" -->
+- Implements: <!-- [proposal.NNNN](../proposals/NNNN-slug.md) -->
+- Current requirements: <!-- Link the API contract, behavioral reference, policy, or other current source affected by this change. -->
 
 ## Summary
 
@@ -16,20 +17,22 @@
 
 ## Test plan
 
-<!-- How a reviewer exercises the change: the setup, the actions, the expected results. -->
+<!-- How a reviewer exercises the change: the preview link, the setup, the actions, the expected results. -->
 
 1. <Action>
 2. <Expected result>
 
 ## Phase checklist
 
-- [ ] Proposal accepted
+- [ ] Proposal approved for implementation
+- [ ] Current requirements updated before production code
 - [ ] Tests written first
-- [ ] Guides written from the proposal
+- [ ] Guides written from current requirements
 - [ ] `mise run check` passes
-- [ ] Self-check against the proposal complete
+- [ ] Self-check against current requirements and the approved change complete
 - [ ] Adversarial review complete
+- [ ] Preview published
 - [ ] Readiness report posted
-- [ ] Changeset added (`mise run changeset`, `--empty` when there is no user-visible effect)
+- [ ] Change file added (`workbench change-files create`), or a `Release-Note: none` commit trailer when there is no user-visible change
 
 The agent posts the readiness report as a pull-request comment; do not write it here.

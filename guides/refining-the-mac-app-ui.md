@@ -1,7 +1,6 @@
 ---
 id: guide.refining-the-mac-app-ui
 title: Refining the Mac App UI
-describes: [proposal.0005, proposal.0007]
 ---
 
 # Refining the Mac App UI
@@ -11,6 +10,8 @@ describes: [proposal.0005, proposal.0007]
 Pico's Mac app is a native settings window with General, Providers & Accounts, Models, Tools & Integrations, Sesh, and Diagnostics & About. Models reads the real Pico catalog and saves the default model and reasoning level for new sessions. General checks runtime readiness, offers confirmed Homebrew recovery actions, and shows the actual settings file location. Other configuration controls remain unavailable and read “Not connected”.
 
 The app reads and changes configuration through `pico`'s commands, not by opening the settings document itself. Provider sign-in and credential management still use [Pico's commands](running-pico-in-sesh.md); Providers & Accounts is not connected yet. The app does not change OMP configuration or register an agent in Sesh. Sample-data mode has been removed.
+
+The behavior this guide describes is specified in [Mac App UI Workspace](../proposals/0005-mac-app-ui-workspace.md) and [Pico-Owned Configuration](../proposals/0007-pico-owned-configuration.md).
 
 ## How to use it
 

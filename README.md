@@ -16,7 +16,7 @@ Then add `/opt/homebrew/bin/pico` to Sesh as a custom agent; [the guide](guides/
 
 ## Stack
 
-[Bun](https://bun.sh) is the JavaScript/TypeScript runtime, package manager, and test runner for the adapter, workflow scripts, and skill helpers. Oxfmt formats, Oxlint lints, and `tsc` type-checks in strict mode, each invoked through Bun by a mise task. The Mac app is Swift 6 and SwiftUI with its sources in `app/`, and Tuist generates `Pico.xcodeproj` from `Project.swift`; the generated project is not committed. Mise pins Bun, hk, Beads, Worktrunk, `gh`, and actionlint, plus Tuist on macOS. Node is not a repository prerequisite.
+[Bun](https://bun.sh) is the JavaScript/TypeScript runtime, package manager, and test runner for the adapter, workflow scripts, and skill helpers. Oxfmt formats, Oxlint lints, and `tsc` type-checks in strict mode, each invoked through Bun by a mise task. The Mac app is Swift 6 and SwiftUI with its sources in `app/`, and Tuist generates `Pico.xcodeproj` from `Project.swift`; the generated project is not committed. Mise pins the Workbench package, Bun, hk, Beads, Worktrunk, `gh`, actionlint, Knope, and Varlock, plus Tuist on macOS. Node is not a repository prerequisite.
 
 ## Requirements
 
@@ -25,10 +25,11 @@ Then add `/opt/homebrew/bin/pico` to Sesh as a custom agent; [the guide](guides/
 ## Getting started
 
 ```sh
-mise trust && mise install   # the pinned toolchain, including Bun and hk
-mise run setup               # dependencies, work tracker, git hooks
-mise run status              # where the work stands: phase, next action, who acts
+./scripts/bootstrap   # mise if it is missing, the pinned toolchain, dependencies, work tracker, git hooks, then a check of this machine
+mise run status       # where the work stands: phase, next action, who acts
 ```
+
+The script is safe to run again, and `mise run doctor` repeats its check of this machine. At a terminal it asks before adding mise to your shell's startup files; `./scripts/bootstrap --help` lists its options.
 
 `mise run check` should pass on a clean clone. If it does not, fix that before starting any feature work.
 
@@ -49,9 +50,9 @@ Bun supplies the `node:*` compatibility modules used by existing scripts and tes
 | `mise run check`          | the blocking gate: formatting, lint, types, records, tests |
 | `mise run test`           | run the test suites once                                   |
 | `mise run fmt`            | format with Oxfmt in place                                 |
-| `mise run validate`       | check record frontmatter, IDs, and cross-references        |
-| `mise run status`         | where the work stands: phase, next action, who acts        |
-| `mise run changeset`      | add the changeset every pull request carries               |
+| `mise run validate`       | check the records and the Workbench setup                  |
+| `mise run status`         | where the work stands: phase, next action, who acts, Beads |
+| `mise run doctor`         | check this machine and its agent shells are ready          |
 | `mise run macos:generate` | generate the Mac app's Xcode project from `Project.swift`  |
 | `mise run macos:check`    | macOS only: format, generation, build, native tests        |
 | `mise run macos:build`    | build the Debug `Pico.app` into `.build/macos`             |
@@ -65,13 +66,13 @@ Bun supplies the `node:*` compatibility modules used by existing scripts and tes
 | `bd ready`                | the work graph: what is ready, what is blocked             |
 | `mise tasks`              | everything else, with descriptions                         |
 
-`mise run check` is what the pre-push hook and CI both run. If it is green, the change is ready to push.
+`mise run check` is what CI runs on every push. If it is green, the change is ready to push.
 
-There is no `dev` or `start` task; the development launcher runs from source, and `pico:build` compiles the shipped executable. `mise run macos:build` and `mise run macos:run` build and launch the Mac app, and `mise run macos:test` runs its native tests. There is no release or deploy task: a release is a version tag plus a pull request to `markmals/homebrew-tap`, as [`AGENTS.md`](AGENTS.md) describes.
+There is no `dev` or `start` task; the development launcher runs from source, and `pico:build` compiles the shipped executable. `mise run macos:build` and `mise run macos:run` build and launch the Mac app, and `mise run macos:test` runs its native tests. A release is Knope's release pull request, then a pull request to `markmals/homebrew-tap`, as [`AGENTS.md`](AGENTS.md) describes.
 
 ## How this project is built
 
-Development follows the Workbench process: understand the problem, record intent in a proposal, then derive tests, guides and code from it. [`AGENTS.md`](AGENTS.md) is the operative contract for agents and the shortest description of how work moves; [`PROCESS.md`](PROCESS.md) is the full version.
+Development follows the Workbench process: understand the problem, record intent in a proposal, then derive tests, guides and code from it. The process ships in the Workbench package that `mise.toml` pins, which agents load from `.workbench`; [`AGENTS.md`](AGENTS.md) holds what is true of this project.
 
 | Where                          | What                                                     |
 | ------------------------------ | -------------------------------------------------------- |
@@ -83,7 +84,7 @@ Development follows the Workbench process: understand the problem, record intent
 | [`guides/`](guides/)           | human-facing prose on how features behave                |
 | `bd ready`                     | the work graph: what is ready, what is blocked           |
 
-Beads (`bd`) is the work tracker, the ready-work queue, and durable agent memory; `bd prime` loads it at the start of a session. Every pull request carries a changeset, and [`CHANGELOG.md`](CHANGELOG.md) is written from them by `mise run version`.
+Beads (`bd`) is the work tracker, the ready-work queue, and durable agent memory; `mise run status` reports it at the start of a session. Every pull request adds a change file to `.changeset/`, or carries a `Release-Note: none` commit trailer when nothing user-visible changed, and Knope writes [`CHANGELOG.md`](CHANGELOG.md) from the change files in the release pull request.
 
 ## Current status
 
@@ -92,14 +93,13 @@ In the repository today:
 - `mise.toml`, the only task graph. Every routine command is a mise task.
 - `adapter/`, the ACP adapter with its curated turn path, Pico-only child launches, private session persistence, background jobs, Pico-owned settings and Keychain credentials with agent-first commands ([proposals 0001–0004 and 0006–0009](proposals/)), with tests beside the code; `native/keychain/`, the synchronous credential-storage bridge; `tools/write-launcher.ts`, which writes `.build/pico-acp`; and `tools/build-pico.ts`, which compiles the executable and generates its third-party notices.
 - `LICENSE` (MIT).
-- `tools/check-scoped-commit.ts` with its tests, enforcing commit subjects from `commit-msg`, and `tools/check-pr-commits.ts`, which applies the same rule to a pull request. They are the live example of the TypeScript and test conventions here.
-- the Workbench workflow scripts `tools/status.ts`, `tools/validate.ts` and `tools/require-changeset.ts`, with their tests.
-- `AGENTS.md`, `PROCESS.md`, `.agents/rules/`, `.agents/skills/` and `.agents/templates/`: the process, the binding rules, and the record templates.
-- `.omp/extensions/`, the harness lifecycle wiring: the gate on session stop, formatting after an edit, and `bd prime` once per session.
-- `hk.pkl`, `.oxfmtrc.jsonc`, `.oxlintrc.jsonc`, `tsconfig.json`, `.changeset/`, and the mise and Bun lockfiles.
+- the Workbench package, pinned in `mise.toml` and loaded from `.workbench` through `.claude/settings.json` and `.omp/config.yml`: the process, its rules, skills and record templates, and the `workbench` CLI that the hooks, CI and the `status`, `validate` and `doctor` tasks run; and `scripts/bootstrap`, which `workbench project init` writes, to set up a fresh clone.
+- `AGENTS.md` and `.agents/`: this project's facts, its own skills and rules, and its commit scopes.
+- `hk.pkl`, `.oxfmtrc.jsonc`, `.oxlintrc.jsonc`, `tsconfig.json`, and the mise and Bun lockfiles.
+- `knope.toml`, `.changeset/` and `.env.schema`: Knope's release configuration, the pending change files, and the environment the release task reads.
 - `app/`, the Mac app's Swift: the window scene, sidebar navigation, six settings panes, the command-backed Models and Settings file connection, and the string catalog.
 - `Project.swift`, `Tuist.swift`, `Config/Version.xcconfig` and `.swift-format`: the Mac app's project configuration. One macOS target named `Pico`, bundle identifier `me.malstrom.pico`, deployment target macOS 27, Swift 6 with complete strict concurrency, and unsigned.
-- `.github/workflows/ci.yml`, which runs `mise run check`, runs `mise run macos:check` and `mise run pico:verify` on the `xcode-27` macOS runner image, checks every commit subject in a pull request, and rejects a pull request without a changeset.
+- `.github/workflows/`: `ci.yml` runs `mise run check`, and `mise run macos:check` and `mise run pico:verify` on the `xcode-27` macOS runner image; `workbench.yml` checks every commit subject and the change file in a pull request; `prepare-release.yml` and `release.yml` keep Knope's release pull request open and release when it merges.
 - `Formula/pico.rb` in [`markmals/homebrew-tap`](https://github.com/markmals/homebrew-tap), which builds `pico` from a release tag and whose bottles the tap's CI builds.
 
 Not implemented. Nothing below is faked; where the Mac app shows a control for something it cannot do, that control is visibly unconnected:

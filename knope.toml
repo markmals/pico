@@ -1,0 +1,66 @@
+# Knope owns Pico's version, changelog and releases. Change files in `.changeset/` are the only
+# source of version bumps: Scoped Commits subjects are not Conventional Commits.
+
+[package]
+versioned_files = [
+    # A regex rather than Knope's package.json support, which rewrites the whole file with 2-space
+    # indentation that Oxfmt then rejects. The top-level `version` is the only one in the file.
+    { path = "package.json", regex = '"version": "(?<version>[^"]+)"' },
+    # The Mac app's MARKETING_VERSION. Apple versions are one to three integers, so Pico never
+    # takes a prerelease version.
+    { path = "Config/Version.xcconfig", regex = 'MARKETING_VERSION = (?<version>[0-9.]+)' },
+]
+changelog = "CHANGELOG.md"
+
+[changes]
+ignore_conventional_commits = true
+
+[release_notes]
+# `-` bullets, because Oxfmt rewrites `*` to `-` and the gate would then fail on CHANGELOG.md.
+change_templates = [
+    "### $summary\n\n$details",
+    "- $summary by @$pr_author_login in #$pr_number",
+    "- $summary",
+]
+
+[github]
+owner = "markmals"
+repo = "pico"
+
+# `.github/workflows/prepare-release.yml` runs this on every push to `main`: it keeps one release
+# pull request open from the `release` branch, showing the next version and its changelog entry.
+[[workflows]]
+name = "prepare-release"
+
+[[workflows.steps]]
+type = "Command"
+command = "git switch -c release"
+
+[[workflows.steps]]
+type = "PrepareRelease"
+
+[[workflows.steps]]
+type = "Command"
+command = "git commit -m \"release: prepare $version\""
+
+[[workflows.steps]]
+type = "Command"
+command = "git push --force --set-upstream origin release"
+
+[[workflows.steps]]
+type = "CreatePullRequest"
+base = "main"
+
+[workflows.steps.title]
+template = "release: prepare $version"
+
+[workflows.steps.body]
+template = "Merging this pull request releases Pico $version: it runs the gate and the macOS checks on the merged commit, then tags `v$version` and publishes the GitHub release with these notes. The Homebrew formula is updated afterwards by a pull request to `markmals/homebrew-tap`.\n\n$changelog"
+
+# `.github/workflows/release.yml` runs this (through `mise run release`) when the release pull
+# request merges, after the gate and the macOS checks pass on the merged commit.
+[[workflows]]
+name = "release"
+
+[[workflows.steps]]
+type = "Release"

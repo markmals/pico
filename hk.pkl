@@ -1,9 +1,9 @@
 /// hk owns every git hook in this repository.
 ///
-/// Install them with `mise run setup` (which runs `hk install --mise`). Never run
-/// `bd hooks install`: it points `core.hooksPath` at `.beads/hooks`, which disables
-/// every hook hk installed. Beads instead runs as hk steps below, calling the same
-/// `bd hooks run <hook>` entry point beads' own shims call.
+/// Install them with `hk install --mise` (from `mise run setup`). Never run `bd hooks install`:
+/// it points `core.hooksPath` at `.beads/hooks`, which disables every hook hk installed. Beads
+/// instead runs as hk steps below, calling the same `bd hooks run <hook>` entry point beads' own
+/// shims call.
 ///
 /// The hk version here must match the `hk` pin in mise.toml. Bump both together.
 amends "package://github.com/jdx/hk/releases/download/v2.8.1/hk@2.8.1#/Config.pkl"
@@ -116,9 +116,17 @@ local linters = new Mapping<String, Step> {
     }
 }
 
-/// `bd hooks run` exits 3 when the beads database is not initialized. Beads' own
-/// shims treat that as success so a fresh clone can commit before `mise run setup`
-/// has run; these steps do the same.
+/// Syncs this machine's Beads replica where work crosses machines: before a push, and after a
+/// pull, merge, or rebase. A sync that does not succeed prints its outcome and never blocks git.
+local beadsSync: Step = new {
+    check = "mise run beads:sync"
+    allow_failure = true
+    output_summary = "combined"
+}
+
+/// `bd hooks run` exits 3 when the beads database is not initialized. Beads' own shims treat
+/// that as success so a fresh clone can commit before `mise run setup` has run; these steps do
+/// the same.
 hooks {
     ["check"] {
         steps = linters
@@ -141,10 +149,11 @@ hooks {
         }
     }
 
+    // Every commit subject follows Scoped Commits, with the scopes `workbench` accepts.
     ["commit-msg"] {
         steps {
             ["scoped-commit"] {
-                check = "bun tools/check-scoped-commit.ts {{commit_msg_file}}"
+                check = "workbench commits check --output text --message-file {{commit_msg_file}}"
             }
         }
     }
@@ -157,12 +166,13 @@ hooks {
         }
     }
 
+    // No hook runs `mise run check`: CI runs it on every push, and agents wait for CI before
+    // marking a pull request ready or merging it.
     ["pre-push"] {
         steps {
-            ["check"] {
-                check = "mise run check"
-            }
+            ["beads-sync"] = beadsSync
             ["beads"] {
+                depends = "beads-sync"
                 check = "bd hooks run pre-push {{hook_args}} || [ $? -eq 3 ]"
             }
         }
@@ -180,6 +190,19 @@ hooks {
         steps {
             ["beads"] {
                 check = "bd hooks run post-merge {{hook_args}} || [ $? -eq 3 ]"
+            }
+            ["beads-sync"] = (beadsSync) {
+                depends = "beads"
+            }
+        }
+    }
+
+    // `git pull --rebase` runs `post-rewrite`, not `post-merge`. Git passes `rebase` or `amend`;
+    // an amend rewrites only local work, so it skips the sync.
+    ["post-rewrite"] {
+        steps {
+            ["beads-sync"] = (beadsSync) {
+                check = "[ \"{{hook_args}}\" != rebase ] || mise run beads:sync"
             }
         }
     }

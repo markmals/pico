@@ -7,14 +7,17 @@
 lockfile = true
 
 [tools]
+# The Workbench package: the `workbench` CLI and the process, rules, skills and templates
+# harnesses load from `.workbench`, which the postinstall hook below links to this release.
+"github:markmals/workbench" = "3.2.0"
 # The only JavaScript runtime here: package manager, test runner, and the
 # interpreter for the zero-dependency TypeScript in tools/ and the skill helpers
 # under .agents/skills. `@types/bun` in package.json tracks this pin.
 bun = "1.4.4"
 # hk's version must match the `amends`/`import` URLs in hk.pkl — bump both together.
 hk = "2.8.1"
-# `tools/status.ts` reads the pull request through `gh`; the hk `actionlint` step
-# and CI check the workflows with the same pinned binary.
+# `workbench workflow status` reads the pull request through `gh`; the hk `actionlint`
+# step and CI check the workflows with the same pinned binary.
 gh = "2.103.2"
 actionlint = "1.7.12"
 worktrunk = "0.81.0" # provides `wt`
@@ -27,24 +30,36 @@ worktrunk = "0.81.0" # provides `wt`
 # `acp:tck` runs the ACP compatibility kit, a Python tool, straight from its Git
 # repository through `uvx`. uv is the only Python toolchain this repo needs.
 uv = "0.13.6"
+# Knope turns the change files in .changeset/ into versions, CHANGELOG.md, the release pull
+# request and the GitHub release (knope.toml).
+"github:knope-dev/knope" = { version = "0.24.0", version_prefix = "knope/v" }
+# Varlock checks and redacts the environment a credentialed task reads (.env.schema).
+"github:dmno-dev/varlock" = "1.25.0"
 
 # node_modules/.bin stays off PATH: every shim in it starts with
 # `#!/usr/bin/env node`. The tasks below run those same devDependency binaries as
 # `bun run --bun <bin>`, which needs no Node executable.
 
+[hooks]
+postinstall = 'ln -sfn "$(mise where github:markmals/workbench)" "{{config_root}}/.workbench"'
+
 # ── The uniform surface ──────────────────────────────────────────────────────
 
 [tasks.setup]
-description = "Idempotent first-run bootstrap: dependencies, work tracker, git hooks"
+description = "Idempotent first-run bootstrap: dependencies, this machine's Beads replica, git hooks"
 depends = ["deps:install"]
 run = [
-    # `--skip-agents` stops bd from writing its own agent-instruction files; AGENTS.md
-    # documents the work tracker itself.
-    # `--skip-hooks` is load-bearing: without it `bd init` points core.hooksPath at
-    # .beads/hooks, and every hook hk installs is then ignored by git.
-    "bd init --init-if-missing --non-interactive --prefix pico --skip-agents --skip-hooks",
+    # A project that already has a Beads workspace restores this machine's replica from the
+    # remote's `refs/dolt/data` (`bd bootstrap` never replaces a replica that exists); only a
+    # project without one creates it. `--skip-agents` stops bd from writing its own
+    # agent-instruction files. `--skip-hooks` is load-bearing: without it `bd init` points
+    # core.hooksPath at .beads/hooks, and every hook hk installs is then ignored by git.
+    "if [ -f .beads/config.yaml ]; then bd bootstrap --yes; else bd init --non-interactive --prefix pico --skip-agents --skip-hooks; fi",
     # Commit `.beads/issues.jsonl` so the work graph is reviewable in a diff.
     "bd config set export.auto true",
+    # Syncs happen at the process's sync points (`mise run beads:sync`). Auto-push would push
+    # on every write and race other machines' pushes.
+    "bd config set dolt.auto-push false",
     # hk owns every git hook, beads included (see hk.pkl). Never run `bd hooks install`.
     "hk install --mise",
 ]
@@ -88,24 +103,28 @@ depends = ["test", "macos:check"]
 run = ["hk check --all", "mise run validate"]
 
 [tasks.validate]
-description = "Check proposals, policies, decisions and guides against the record rules"
-run = "bun tools/validate.ts"
+description = "Check the project's records and its Workbench setup"
+run = ["workbench records validate --output text", "workbench project validate --output text"]
 
 [tasks.status]
-description = "Where the work stands: current phase, next action, who acts"
-run = "bun tools/status.ts"
+description = "Where the work stands: current phase, next action, who acts, and Beads"
+run = "workbench workflow status --output text"
 
-[tasks.changeset]
-description = "Describe this change for the changelog (`mise run changeset -- --empty` when nothing releasable changed)"
-run = "bun run --bun changeset add"
+[tasks."beads:sync"]
+description = "Sync this machine's Beads replica with the project's remote"
+run = "workbench beads sync --output text"
 
-[tasks.version]
-description = "Apply pending changesets: bump the version in package.json, write CHANGELOG.md and the xcconfig"
-run = ["bun run --bun changeset version", "mise run version:sync"]
+[tasks."beads:claim"]
+description = "Claim a Beads item as this machine and confirm the claim survived a sync: `mise run beads:claim -- <id>`"
+run = "workbench beads claim --output text"
 
-[tasks."version:sync"]
-description = "Write the version package.json carries into Config/Version.xcconfig"
-run = "bun tools/sync-version.ts"
+[tasks."beads:close"]
+description = """Close a Beads item as this machine's claimant, then sync: `mise run beads:close -- <id> --reason "<reason>"`"""
+run = "workbench beads close --output text"
+
+[tasks.doctor]
+description = "Check whether this machine and its agent shells are ready for this Workbench project"
+run = "workbench project doctor --output text"
 
 # ── The ACP adapter ──────────────────────────────────────────────────────────
 # The adapter is a stdio program, so everything below drives a real `.build/pico-acp`
@@ -264,3 +283,13 @@ run = [
 [tasks."macos:clean"]
 description = "Remove the generated Xcode project and the files Tuist derives for it"
 run = "rm -rf Pico.xcodeproj Pico.xcworkspace Derived"
+
+# ── Releases ─────────────────────────────────────────────────────────────────
+# knope.toml owns the version, the changelog and the release. `prepare-release.yml` keeps
+# the release pull request open on the `release` branch; merging it runs release.yml.
+
+[tasks.release]
+description = "Tag v<version> and publish the GitHub release with its changelog entry (release.yml runs this)"
+# `knope release` reads GITHUB_TOKEN; Varlock checks it against .env.schema and redacts it.
+# `--filter` loads that item alone.
+run = "varlock run --filter GITHUB_TOKEN -- knope release --verbose"

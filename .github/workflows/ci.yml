@@ -13,8 +13,9 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    # `mise run check` is the one definition of the blocking gate. The pre-push hook
-    # runs the same task, so the local gate and this one cannot drift apart.
+    # `mise run check` is the one definition of the blocking gate. A person runs the same
+    # task locally, so the local gate and this one cannot drift apart. Commit subjects and
+    # change files are checked on pull requests by workbench.yml.
     check:
         name: Check
         runs-on: ubuntu-latest
@@ -46,37 +47,3 @@ jobs:
             - run: mise run macos:check
             - run: mise run deps:install
             - run: mise run pico:verify
-
-    # The commit-msg hook validates one message as it is written; this validates the
-    # whole pull request range, which can carry commits the hook never saw.
-    commits:
-        name: Commit messages
-        if: github.event_name == 'pull_request'
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v7
-              with:
-                  fetch-depth: 0
-            - uses: jdx/mise-action@v5
-            - name: Validate pull request commit messages
-              env:
-                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
-                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-              run: bun tools/check-pr-commits.ts "$BASE_SHA" "$HEAD_SHA"
-
-    # The release pull request consumes changesets instead of adding one, so it is exempt.
-    changeset:
-        name: Changeset
-        if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
-        runs-on: ubuntu-latest
-        steps:
-            - uses: actions/checkout@v7
-              with:
-                  fetch-depth: 0
-            - uses: jdx/mise-action@v5
-            - run: mise run deps:install
-            - name: Require a changeset
-              env:
-                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
-                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-              run: bun tools/require-changeset.ts "$BASE_SHA" "$HEAD_SHA"

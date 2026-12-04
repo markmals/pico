@@ -1,17 +1,6 @@
 ---
 id: guide.running-pico-in-sesh
 title: Running Pico in Sesh
-describes:
-    [
-        proposal.0001,
-        proposal.0002,
-        proposal.0003,
-        proposal.0004,
-        proposal.0006,
-        proposal.0007,
-        proposal.0008,
-        proposal.0009,
-    ]
 ---
 
 # Running Pico in Sesh
@@ -27,6 +16,8 @@ Pico is an ACP agent that Sesh launches as a custom agent. Each Sesh session get
 Every tool the agent runs appears in the Sesh conversation as its own tool call, with a title, its output, and whether it succeeded or failed. The one exception is a successful update to the task list, which appears only as the plan. Reads, writes and edits also show the files they work on, and a search shows the folder it searched when the agent named one. A successful edit or write shows a diff of each file it changed.
 
 Pico never asks for approval. Tool calls do not wait for a permission decision; invalid requests can still fail validation before execution.
+
+The behavior this guide describes is specified in [ACP Adapter Core Turn Path](../proposals/0001-acp-adapter-core.md), [Pico Homebrew Distribution](../proposals/0002-pico-homebrew-distribution.md), [Pico-Only Child Sessions](../proposals/0003-pico-only-child-sessions.md), [Persistent Pico Sessions](../proposals/0004-session-restoration.md), [Todo List as the Sesh Plan](../proposals/0006-todo-plan-updates.md), [Pico-Owned Configuration](../proposals/0007-pico-owned-configuration.md), [Background Bash Jobs and Wait](../proposals/0008-background-bash-jobs.md), and [Pico Credentials and Provider Login](../proposals/0009-pico-credentials-and-provider-login.md).
 
 ## How to use it
 

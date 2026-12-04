@@ -1,0 +1,87 @@
+# Merging Knope's release pull request is the explicit release authorization. This workflow runs
+# the gate and the macOS checks on the merged commit, including `pico:verify`, which compiles and
+# runs the `pico` executable the Homebrew formula builds. Only when both pass does `knope release`
+# tag `v<version>` and publish the GitHub release with the changelog entry as its notes.
+#
+# The Homebrew formula is not updated here. `Formula/pico.rb` in markmals/homebrew-tap builds
+# `pico` from the release tag; a pull request there moves the formula to the new tag and
+# revision, the tap's CI builds the bottles, and labelling that pull request `pr-pull`
+# publishes them. That label is a separate publishing step and needs its own confirmation.
+#
+# Credentials: `knope release` uses the workflow's built-in GITHUB_TOKEN, with contents: write on
+# the release job only.
+
+name: Release
+
+on:
+    pull_request:
+        types: [closed]
+        branches: [main]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+jobs:
+    # Only the merge of Knope's own release branch, from this repository, releases.
+    authorize:
+        name: Authorize the release
+        if: >-
+            github.head_ref == 'release' && github.event.pull_request.merged == true && github.event.pull_request.head.repo.full_name == github.repository
+        runs-on: ubuntu-latest
+        permissions: {}
+        steps:
+            - run: echo "Knope's release pull request from this repository was merged."
+
+    # The same gate CI runs, on the merged commit, before anything is tagged or published.
+    check:
+        name: Check
+        needs: authorize
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: jdx/mise-action@v5
+              with:
+                  cache: false
+            - run: mise run deps:install
+            - run: mise run check
+
+    # CI's macOS job, for the same reason; ci.yml explains the `xcode-27` image.
+    native:
+        name: macOS
+        needs: authorize
+        runs-on: xcode-27
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+            - uses: jdx/mise-action@v5
+              with:
+                  cache: false
+            - run: mise run macos:check
+            - run: mise run deps:install
+            - run: mise run pico:verify
+
+    release:
+        name: Publish the GitHub release
+        needs: [check, native]
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+                  persist-credentials: false
+            - uses: jdx/mise-action@v5
+              with:
+                  cache: false
+            - run: mise run release
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,27 +1,22 @@
-# Allowed commit scopes, one per line. Blank lines and # comments are ignored.
+# This project's commit scopes, one per line. Blank lines and # comments are ignored.
 #
-# `tools/check-scoped-commit.ts` also accepts the name of a real proposal file —
-# `proposals/<NNNN>-<slug>.md` is the scope `<NNNN>-<slug>` — so feature work
-# needs no entry here.
+# `workbench commits check` also accepts Workbench's process scopes (agents, ci, decision, deps,
+# docs, guides, policy, release, rules, skills, templates, treewide, vision) and the
+# name of any proposal file: `proposals/<NNNN>-<slug>.md` is the scope `<NNNN>-<slug>`, so
+# feature work needs no entry here.
 #
-# Prefer the narrowest scope that accurately describes the change.
+# Add product scopes below as the project grows. Prefer the narrowest scope that accurately
+# describes the change.
 
+# The ACP side of the adapter: requests, sessions, history and the updates it sends.
 acp
-agents
-ci
-decision
-deps
-docs
-guides
+# The git hooks in hk.pkl.
 hooks
+# The Mac app: app/, Project.swift, Tuist.swift and Config/.
 macos
-policy
-proposal
-rules
+# The adapter's use of the OMP SDK: the engine, its tools, the model catalog and credentials.
 sdk
+# How Pico works with Sesh: its tools, child sessions and agent registration.
 sesh
-skills
-templates
+# The product scripts in tools/: building `pico` and its notices, the launcher, the Keychain bridge.
 tools
-treewide
-vision

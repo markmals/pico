@@ -12,9 +12,10 @@ node_modules
 # The Workbench package link: machine-local, recreated by `mise install`.
 .workbench
 
-# Local credentials
+# Environment: values stay local; .env.schema (Varlock) declares them and is committed.
 .env
 .env.*
+!.env.schema
 
 # mise — machine-local overrides and their lockfiles. mise.toml and mise.lock are committed.
 mise.local.toml

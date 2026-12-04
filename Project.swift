@@ -18,7 +18,7 @@ let project = Project(
             "ENABLE_APP_SANDBOX": "NO",
         ],
         configurations: [
-            // `version:sync` projects package.json into this xcconfig.
+            // Knope writes the release version into this xcconfig (knope.toml).
             .debug(name: "Debug", xcconfig: "Config/Version.xcconfig"),
             .release(name: "Release", xcconfig: "Config/Version.xcconfig"),
         ]

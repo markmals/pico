@@ -216,6 +216,77 @@ url = "https://github.com/cli/cli/releases/download/v2.103.2/gh_2.103.2_windows_
 url_api = "https://api.github.com/repos/cli/cli/releases/assets/670305204"
 provenance = "github-attestations"
 
+[[tools."github:dmno-dev/varlock"]]
+version = "1.25.0"
+backend = "github:dmno-dev/varlock"
+specifiers = ["1.25.0"]
+
+[tools."github:dmno-dev/varlock"."platforms.linux-arm64"]
+checksum = "sha256:900dfc310a8d94023bc74bfe034903fe5580ac69809740e5baf03b96998d9d71"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963525"
+
+[tools."github:dmno-dev/varlock"."platforms.linux-arm64-musl"]
+checksum = "sha256:85ec2c5e3e75582b9f55351eabc9211521f131932c41d1356801eea2971bfac3"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-musl-arm64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963522"
+
+[tools."github:dmno-dev/varlock"."platforms.linux-x64"]
+checksum = "sha256:46c8bc6bce98878afe70ec3bfe16c8b56cd48a41687ea5418c8ec88844c0d073"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963519"
+
+[tools."github:dmno-dev/varlock"."platforms.linux-x64-baseline"]
+checksum = "sha256:46c8bc6bce98878afe70ec3bfe16c8b56cd48a41687ea5418c8ec88844c0d073"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963519"
+
+[tools."github:dmno-dev/varlock"."platforms.linux-x64-musl"]
+checksum = "sha256:abc643e6d53498984a8de3f4834a4526715aed4a71135eb9fa5c431ae14ab7f7"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-musl-x64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963526"
+
+[tools."github:dmno-dev/varlock"."platforms.linux-x64-musl-baseline"]
+checksum = "sha256:abc643e6d53498984a8de3f4834a4526715aed4a71135eb9fa5c431ae14ab7f7"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-linux-musl-x64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963526"
+
+[tools."github:dmno-dev/varlock"."platforms.macos-arm64"]
+checksum = "sha256:7d75d56356537f12f7d52bc5f0a4318936e6d1699df3bc9c733825ad9de00d19"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-macos-arm64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963530"
+
+[tools."github:dmno-dev/varlock"."platforms.macos-x64"]
+checksum = "sha256:20c0615bf813b9fd546d4b846805d4b27c4175a092ad1d6e728e63c344b01791"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-macos-x64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963638"
+
+[tools."github:dmno-dev/varlock"."platforms.macos-x64-baseline"]
+checksum = "sha256:20c0615bf813b9fd546d4b846805d4b27c4175a092ad1d6e728e63c344b01791"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-macos-x64.tar.gz"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963638"
+
+[tools."github:dmno-dev/varlock"."platforms.windows-x64"]
+checksum = "sha256:a53007f5840a2a2b30993688aed70f87f48e55775f9d9030c28b91cd27414759"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-win-x64.zip"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963643"
+
+[tools."github:dmno-dev/varlock"."platforms.windows-x64-baseline"]
+checksum = "sha256:a53007f5840a2a2b30993688aed70f87f48e55775f9d9030c28b91cd27414759"
+checksum_source = "mise-versions"
+url = "https://github.com/dmno-dev/varlock/releases/download/varlock%401.25.0/varlock-win-x64.zip"
+url_api = "https://api.github.com/repos/dmno-dev/varlock/releases/assets/741963643"
+
 [[tools."github:gastownhall/beads"]]
 version = "1.3.2"
 backend = "github:gastownhall/beads"
@@ -286,6 +357,80 @@ checksum = "sha256:e59cb7742278185493e30c2eb97cb318db8d7a58c28ee5e88c2a30c7630c0
 url = "https://github.com/gastownhall/beads/releases/download/v1.3.2/beads_1.3.2_windows_amd64.zip"
 url_api = "https://api.github.com/repos/gastownhall/beads/releases/assets/670845961"
 provenance = "github-attestations"
+
+[[tools."github:knope-dev/knope"]]
+version = "0.24.0"
+backend = "github:knope-dev/knope"
+specifiers = ["0.24.0"]
+
+[tools."github:knope-dev/knope".options]
+version_prefix = "knope/v"
+
+[tools."github:knope-dev/knope"."platforms.linux-arm64"]
+checksum = "sha256:255b5c5174acd8387321e7ffb4e16e251fcbef4ac6f9e64bf3b6fcb39c596aac"
+checksum_source = "mise-versions"
+url = "https://github.com/knope-dev/knope/releases/download/knope/v0.24.0/knope-aarch64-unknown-linux-musl.tgz"
+url_api = "https://api.github.com/repos/knope-dev/knope/releases/assets/742082789"
+
+[tools."github:knope-dev/knope"."platforms.linux-arm64-musl"]
+checksum = "sha256:255b5c5174acd8387321e7ffb4e16e251fcbef4ac6f9e64bf3b6fcb39c596aac"
+checksum_source = "mise-versions"
+url = "https://github.com/knope-dev/knope/releases/download/knope/v0.24.0/knope-aarch64-unknown-linux-musl.tgz"
+url_api = "https://api.github.com/repos/knope-dev/knope/releases/assets/742082789"
+
+[tools."github:knope-dev/knope"."platforms.linux-x64"]
+checksum = "sha256:256a1e8bfafb63f49e8b649243767aae0f43c1a8f109a69a251993dcbd6a0c38"
+checksum_source = "mise-versions"
+url = "https://github.com/knope-dev/knope/releases/download/knope/v0.24.0/knope-x86_64-unknown-linux-musl.tgz"
+url_api = "https://api.github.com/repos/knope-dev/knope/releases/assets/742082785"
+
+[tools."github:knope-dev/knope"."platforms.linux-x64-baseline"]
+checksum = "sha256:256a1e8bfafb63f49e8b649243767aae0f43c1a8f109a69a251993dcbd6a0c38"
+checksum_source = "mise-versions"
+url = "https://github.com/knope-dev/knope/releases/download/knope/v0.24.0/knope-x86_64-unknown-linux-musl.tgz"
+url_api = "https://api.github.com/repos/knope-dev/knope/releases/assets/742082785"
+
+[tools."github:knope-dev/knope"."platforms.linux-x64-musl"]
+checksum = "sha256:256a1e8bfafb63f49e8b649243767aae0f43c1a8f109a69a251993dcbd6a0c38"
+checksum_source = "mise-versions"
+url = "https://github.com/knope-dev/knope/releases/download/knope/v0.24.0/knope-x86_64-unknown-linux-musl.tgz"
+url_api = "https://api.github.com/repos/knope-dev/knope/releases/assets/742082785"
+
+[tools."github:knope-dev/knope"."platforms.linux-x64-musl-baseline"]
+checksum = "sha256:256a1e8bfafb63f49e8b649243767aae0f43c1a8f109a69a251993dcbd6a0c38"
+checksum_source = "mise-versions"
+url = "https://github.com/knope-dev/knope/releases/download/knope/v0.24.0/knope-x86_64-unknown-linux-musl.tgz"
+url_api = "https://api.github.com/repos/knope-dev/knope/releases/assets/742082785"
+
+[tools."github:knope-dev/knope"."platforms.macos-arm64"]
+checksum = "sha256:f4ec9c215b4e6647df0eb664633a8b5b7118d394619e435c24d9a2e993279536"
+checksum_source = "mise-versions"
+url = "https://github.com/knope-dev/knope/releases/download/knope/v0.24.0/knope-aarch64-apple-darwin.tgz"
+url_api = "https://api.github.com/repos/knope-dev/knope/releases/assets/742082787"
+
+[tools."github:knope-dev/knope"."platforms.macos-x64"]
+checksum = "sha256:7d0a8a556624b6ef0802a7cfd5b6c05ab6668b040fb09ab98bf7855f7405db90"
+checksum_source = "mise-versions"
+url = "https://github.com/knope-dev/knope/releases/download/knope/v0.24.0/knope-x86_64-apple-darwin.tgz"
+url_api = "https://api.github.com/repos/knope-dev/knope/releases/assets/742082788"
+
+[tools."github:knope-dev/knope"."platforms.macos-x64-baseline"]
+checksum = "sha256:7d0a8a556624b6ef0802a7cfd5b6c05ab6668b040fb09ab98bf7855f7405db90"
+checksum_source = "mise-versions"
+url = "https://github.com/knope-dev/knope/releases/download/knope/v0.24.0/knope-x86_64-apple-darwin.tgz"
+url_api = "https://api.github.com/repos/knope-dev/knope/releases/assets/742082788"
+
+[tools."github:knope-dev/knope"."platforms.windows-x64"]
+checksum = "sha256:3d95be772e1f54a0c5c20a32e51e6535f883262a55b8e3648fc16673e8e66520"
+checksum_source = "mise-versions"
+url = "https://github.com/knope-dev/knope/releases/download/knope/v0.24.0/knope-x86_64-pc-windows-msvc.tgz"
+url_api = "https://api.github.com/repos/knope-dev/knope/releases/assets/742082786"
+
+[tools."github:knope-dev/knope"."platforms.windows-x64-baseline"]
+checksum = "sha256:3d95be772e1f54a0c5c20a32e51e6535f883262a55b8e3648fc16673e8e66520"
+checksum_source = "mise-versions"
+url = "https://github.com/knope-dev/knope/releases/download/knope/v0.24.0/knope-x86_64-pc-windows-msvc.tgz"
+url_api = "https://api.github.com/repos/knope-dev/knope/releases/assets/742082786"
 
 [[tools."github:markmals/workbench"]]
 version = "3.1.0"

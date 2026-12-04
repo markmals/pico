@@ -30,6 +30,11 @@ worktrunk = "0.81.0" # provides `wt`
 # `acp:tck` runs the ACP compatibility kit, a Python tool, straight from its Git
 # repository through `uvx`. uv is the only Python toolchain this repo needs.
 uv = "0.13.6"
+# Knope turns the change files in .changeset/ into versions, CHANGELOG.md, the release pull
+# request and the GitHub release (knope.toml).
+"github:knope-dev/knope" = { version = "0.24.0", version_prefix = "knope/v" }
+# Varlock checks and redacts the environment a credentialed task reads (.env.schema).
+"github:dmno-dev/varlock" = "1.25.0"
 
 # node_modules/.bin stays off PATH: every shim in it starts with
 # `#!/usr/bin/env node`. The tasks below run those same devDependency binaries as
@@ -116,18 +121,6 @@ run = "workbench beads claim --output text"
 [tasks."beads:close"]
 description = """Close a Beads item as this machine's claimant, then sync: `mise run beads:close -- <id> --reason "<reason>"`"""
 run = "workbench beads close --output text"
-
-[tasks.changeset]
-description = "Describe this change for the changelog (`mise run changeset -- --empty` when nothing releasable changed)"
-run = "bun run --bun changeset add"
-
-[tasks.version]
-description = "Apply pending changesets: bump the version in package.json, write CHANGELOG.md and the xcconfig"
-run = ["bun run --bun changeset version", "mise run version:sync"]
-
-[tasks."version:sync"]
-description = "Write the version package.json carries into Config/Version.xcconfig"
-run = "bun tools/sync-version.ts"
 
 # ── The ACP adapter ──────────────────────────────────────────────────────────
 # The adapter is a stdio program, so everything below drives a real `.build/pico-acp`
@@ -286,3 +279,13 @@ run = [
 [tasks."macos:clean"]
 description = "Remove the generated Xcode project and the files Tuist derives for it"
 run = "rm -rf Pico.xcodeproj Pico.xcworkspace Derived"
+
+# ── Releases ─────────────────────────────────────────────────────────────────
+# knope.toml owns the version, the changelog and the release. `prepare-release.yml` keeps
+# the release pull request open on the `release` branch; merging it runs release.yml.
+
+[tasks.release]
+description = "Tag v<version> and publish the GitHub release with its changelog entry (release.yml runs this)"
+# `knope release` reads GITHUB_TOKEN; Varlock checks it against .env.schema and redacts it.
+# `--filter` loads that item alone.
+run = "varlock run --filter GITHUB_TOKEN -- knope release --verbose"

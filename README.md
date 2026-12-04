@@ -16,7 +16,7 @@ Then add `/opt/homebrew/bin/pico` to Sesh as a custom agent; [the guide](guides/
 
 ## Stack
 
-[Bun](https://bun.sh) is the JavaScript/TypeScript runtime, package manager, and test runner for the adapter, workflow scripts, and skill helpers. Oxfmt formats, Oxlint lints, and `tsc` type-checks in strict mode, each invoked through Bun by a mise task. The Mac app is Swift 6 and SwiftUI with its sources in `app/`, and Tuist generates `Pico.xcodeproj` from `Project.swift`; the generated project is not committed. Mise pins Bun, hk, Beads, Worktrunk, `gh`, and actionlint, plus Tuist on macOS. Node is not a repository prerequisite.
+[Bun](https://bun.sh) is the JavaScript/TypeScript runtime, package manager, and test runner for the adapter, workflow scripts, and skill helpers. Oxfmt formats, Oxlint lints, and `tsc` type-checks in strict mode, each invoked through Bun by a mise task. The Mac app is Swift 6 and SwiftUI with its sources in `app/`, and Tuist generates `Pico.xcodeproj` from `Project.swift`; the generated project is not committed. Mise pins the Workbench package, Bun, hk, Beads, Worktrunk, `gh`, actionlint, Knope, and Varlock, plus Tuist on macOS. Node is not a repository prerequisite.
 
 ## Requirements
 
@@ -25,10 +25,11 @@ Then add `/opt/homebrew/bin/pico` to Sesh as a custom agent; [the guide](guides/
 ## Getting started
 
 ```sh
-mise trust && mise install   # the pinned toolchain, including Bun and hk
-mise run setup               # dependencies, work tracker, git hooks
-mise run status              # where the work stands: phase, next action, who acts
+./scripts/bootstrap   # mise if it is missing, the pinned toolchain, dependencies, work tracker, git hooks, then a check of this machine
+mise run status       # where the work stands: phase, next action, who acts
 ```
+
+The script is safe to run again, and `mise run doctor` repeats its check of this machine. At a terminal it asks before adding mise to your shell's startup files; `./scripts/bootstrap --help` lists its options.
 
 `mise run check` should pass on a clean clone. If it does not, fix that before starting any feature work.
 
@@ -51,6 +52,7 @@ Bun supplies the `node:*` compatibility modules used by existing scripts and tes
 | `mise run fmt`            | format with Oxfmt in place                                 |
 | `mise run validate`       | check the records and the Workbench setup                  |
 | `mise run status`         | where the work stands: phase, next action, who acts, Beads |
+| `mise run doctor`         | check this machine and its agent shells are ready          |
 | `mise run macos:generate` | generate the Mac app's Xcode project from `Project.swift`  |
 | `mise run macos:check`    | macOS only: format, generation, build, native tests        |
 | `mise run macos:build`    | build the Debug `Pico.app` into `.build/macos`             |
@@ -91,7 +93,7 @@ In the repository today:
 - `mise.toml`, the only task graph. Every routine command is a mise task.
 - `adapter/`, the ACP adapter with its curated turn path, Pico-only child launches, private session persistence, background jobs, Pico-owned settings and Keychain credentials with agent-first commands ([proposals 0001–0004 and 0006–0009](proposals/)), with tests beside the code; `native/keychain/`, the synchronous credential-storage bridge; `tools/write-launcher.ts`, which writes `.build/pico-acp`; and `tools/build-pico.ts`, which compiles the executable and generates its third-party notices.
 - `LICENSE` (MIT).
-- the Workbench package, pinned in `mise.toml` and loaded from `.workbench` through `.claude/settings.json` and `.omp/config.yml`: the process, its rules, skills and record templates, and the `workbench` CLI that the hooks, CI and the `status` and `validate` tasks run.
+- the Workbench package, pinned in `mise.toml` and loaded from `.workbench` through `.claude/settings.json` and `.omp/config.yml`: the process, its rules, skills and record templates, and the `workbench` CLI that the hooks, CI and the `status`, `validate` and `doctor` tasks run; and `scripts/bootstrap`, which `workbench project init` writes, to set up a fresh clone.
 - `AGENTS.md` and `.agents/`: this project's facts, its own skills and rules, and its commit scopes.
 - `hk.pkl`, `.oxfmtrc.jsonc`, `.oxlintrc.jsonc`, `tsconfig.json`, and the mise and Bun lockfiles.
 - `knope.toml`, `.changeset/` and `.env.schema`: Knope's release configuration, the pending change files, and the environment the release task reads.

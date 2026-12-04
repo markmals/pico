@@ -122,6 +122,10 @@ run = "workbench beads claim --output text"
 description = """Close a Beads item as this machine's claimant, then sync: `mise run beads:close -- <id> --reason "<reason>"`"""
 run = "workbench beads close --output text"
 
+[tasks.doctor]
+description = "Check whether this machine and its agent shells are ready for this Workbench project"
+run = "workbench project doctor --output text"
+
 # ── The ACP adapter ──────────────────────────────────────────────────────────
 # The adapter is a stdio program, so everything below drives a real `.build/pico-acp`
 # process rather than importing the modules.

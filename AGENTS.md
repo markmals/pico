@@ -1,15 +1,19 @@
 # Pico
 
-This project follows the Workbench process. Workbench loads from `.workbench`, a gitignored link that `mise install` restores: when `.workbench` is missing or dangling, the harness loads no Workbench content and tasks that call `workbench` fail, so run `mise install`.
+This project follows the Workbench process. Workbench loads from `.workbench`, a gitignored link that `mise install` restores: when `.workbench` is missing or dangling, the harness loads no Workbench content and tasks that call `workbench` fail.
 
 This file holds only what is true of this project. The process itself comes from the Workbench package.
 
-## First run
+## First-run setup
 
-```sh
-mise install     # the pinned tools, and the .workbench link
-mise run setup   # dependencies, this machine's Beads replica, the git hooks
-```
+Before any other work, check that `.workbench/rules/workbench.md` exists. When it is missing or dangling, or `workbench` is not on `PATH`, this machine is not set up for the project yet:
+
+1. Run `./scripts/bootstrap`. It installs mise if it is missing, trusts `mise.toml`, runs `mise install` (which links `.workbench`) and `mise run setup`, and finishes with `workbench project doctor`. Run without a terminal, it never edits the human's shell startup files.
+2. Read what `workbench project doctor` reported. If `agent-shell-path` failed, ask the human before running `./scripts/bootstrap --configure-shell`, or show them the lines its fix gives. If `gh-auth` warned, walk them through `gh auth login`. `mise run doctor` checks again.
+3. Stay in this session: read `.workbench/rules/workbench.md` now and follow it, reading each skill it names from `.workbench/skills/<name>/SKILL.md`. Orient with `workbench workflow status`, or `mise exec -- workbench workflow status` while `workbench` is not on this shell's `PATH`.
+4. Tell the human that `/reload-plugins` in Claude Code or Oh My Pi (`/restart` in Oh My Pi if that is not enough) loads Workbench's skills and contract without losing this conversation, and that in other harnesses a new session does.
+
+Harnesses without a Workbench plugin declaration, such as Codex, Cursor, or GitHub Copilot, do not load Workbench themselves: read `.workbench/rules/workbench.md` and the skills in `.workbench/skills/` directly.
 
 [`PROTOTYPE.md`](PROTOTYPE.md) is an **implementation brief**, not an approved proposal and not the human's yes to writing one. It is the handoff context the session that builds the adapter starts from: the intended behavior, the acceptance criteria, and the evidence each claim requires. The adapter's work still asks whether a change needs a proposal, and its intent is recorded in a proposal the human approves.
 
@@ -47,6 +51,7 @@ Provider configuration uses public OMP SDK authentication and model-registry API
 | `LICENSE`, `THIRD-PARTY-NOTICES.md` | Pico's MIT license, and the generated notices for everything `pico` bundles |
 | `.agents/` | this project's own skills and rules, which harnesses load beside Workbench's, and its commit scopes |
 | `.claude/settings.json`, `.omp/config.yml` | the harness declarations that load the Workbench package from `.workbench` |
+| `scripts/bootstrap` | the first command after cloning: mise, the pinned tools, `mise run setup`, then `workbench project doctor` |
 | `mise.toml` | the task graph — every routine command |
 | `hk.pkl` | every git hook |
 | `.github/workflows/` | `ci.yml` runs `mise run check` and the macOS checks; `workbench.yml` checks commit subjects and change files on pull requests; `prepare-release.yml` and `release.yml` release with Knope |
@@ -62,7 +67,7 @@ The adapter lives in `adapter/`, with tests beside the code. `mise run acp:launc
 
 ### Commands
 
-Every tool runs through a mise task; `package.json` has no `scripts` block. Beyond the task interface every Workbench project has (`setup`, `check`, `fmt`, `status`, `validate` and the `beads:*` tasks):
+Every tool runs through a mise task; `package.json` has no `scripts` block. Beyond the task interface every Workbench project has (`setup`, `check`, `fmt`, `status`, `validate`, `doctor` and the `beads:*` tasks):
 
 | Task | Does |
 | --- | --- |
@@ -132,7 +137,7 @@ Pico's adapter preview is an installable or runnable stdio executable that the h
 - **Never claim the prototype works without running it.** The evidence is a real Sesh session driving this adapter, exercising the behavior, and the output read in the same turn ([`.agents/rules/adapter-evidence.md`](.agents/rules/adapter-evidence.md)).
 - **Never add Python or JavaScript eval, a built-in language server or automatic LSP hooks, or OMP's native task, agent and workpool delegation.** [`VISION.md`](VISION.md) carries the reasoning. Code intelligence comes from the user's own `intellisense` CLI through a visible execution tool, and delegation goes through real Sesh child sessions.
 - **No build-tool wrappers.** Oxfmt, Oxlint, tsc, Bun and Tuist are invoked directly by mise tasks, and `swift format` comes from the selected Xcode. Do not add ESLint, Prettier, Biome, SwiftLint, a second Swift formatter, a `scripts` block, or a second task graph.
-- **Scripts are TypeScript with zero dependencies**, with their tests beside them. No shell or Python scripts.
+- **Scripts are TypeScript with zero dependencies**, with their tests beside them. No shell or Python scripts. The one exception is `scripts/bootstrap`, the POSIX shell script `workbench project init` writes, which must run before Bun or mise exists.
 - **Never edit the generated `.xcodeproj` or `.xcworkspace`.** The next generation overwrites them and they are not in git. Change `Project.swift`.
 - **Never add Swift source whose only purpose is to make something build.** A type added to fill a file, or a view that exists so a target compiles, is worse than no file. The remaining UI scaffold ([proposal 0005](proposals/0005-mac-app-ui-workspace.md)) is a deliberate exception: real, runnable layouts whose unconnected controls are described as such. Sample mode is no longer part of the app.
 - **Never manufacture credentials or model availability.** Use public OMP SDK authentication and model-registry APIs through `pico`, with explicit GUI feedback when a supported account or model is unavailable.

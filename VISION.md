@@ -1,6 +1,6 @@
 ---
 title: A Vision for Pico
-updated: 2026-11-06
+updated: 2026-12-03
 ---
 
 # A Vision for Pico
@@ -64,7 +64,7 @@ Additional ACP capabilities or OMP interaction features can be evaluated after t
 
 ## Development workflow
 
-The repository retains the template's Workbench process and Beads work tracker. Runtime exclusions describe the Pico product; they do not remove development-time review, delegation, proposals, or other Workbench practices. [`AGENTS.md`](AGENTS.md) is the operative contract; [`PROCESS.md`](PROCESS.md) describes the workflow in full.
+The repository follows the Workbench process, from the Workbench package `mise.toml` pins, and tracks work in Beads. Runtime exclusions describe the Pico product; they do not remove development-time review, delegation, proposals, or other Workbench practices. [`AGENTS.md`](AGENTS.md) holds what is true of this project; the process itself ships in the package.
 
 ## Related documents
 

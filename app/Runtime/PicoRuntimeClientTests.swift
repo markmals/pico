@@ -380,6 +380,13 @@ struct PicoRuntimeClientTests {
             withIntermediateDirectories: true
         )
         try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: executable)
+        // macOS kills a copy of an Apple platform binary at launch; an ad hoc signature lets it run.
+        let signing = try Process.run(
+            URL(fileURLWithPath: "/usr/bin/codesign"),
+            arguments: ["--force", "--sign", "-", executable.path]
+        )
+        signing.waitUntilExit()
+        try #require(signing.terminationStatus == 0)
         let running = Process()
         let completion = AsyncStream<Void>.makeStream()
         running.terminationHandler = { _ in

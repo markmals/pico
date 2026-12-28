@@ -4,8 +4,16 @@ import path from "node:path";
 import type { ChildWorktree, ChildWorktreeRecords } from "./child-worktree-records.ts";
 import type { SeshChild, SeshQueries } from "./sesh-queries.ts";
 
-import { branchTip, checkedOutBranch, deleteBranchAt, hasUncommittedChanges } from "./git.ts";
-import { findWorktrunk, removeWorktree } from "./worktrunk.ts";
+import {
+    branchTip,
+    checkedOutBranch,
+    commitOf,
+    deleteBranchAt,
+    hasUncommittedChanges,
+    withWorktreeWriteLock,
+} from "./git.ts";
+import { prepareRemovalHooks } from "./removal-hooks.ts";
+import { findWorktrunk } from "./worktrunk.ts";
 
 /** One removal Pico attempted: it removed the worktree unless it carries an error. */
 export interface ChildWorktreeRemoval {
@@ -70,11 +78,26 @@ async function removeIfUnchanged(
             records.drop(worktree);
             return undefined;
         }
-        await removeWorktree(findWorktrunk(), {
+        const wt = findWorktrunk();
+        const request = {
             checkout: worktree.repository,
             worktree: worktree.path,
-            force: false,
-        });
+        };
+        const hooks = await prepareRemovalHooks(wt, request);
+        try {
+            await hooks.runPreRemove();
+            const removed = await withWorktreeWriteLock(worktree.path, async () => {
+                if (!(await unchanged(worktree))) return false;
+                await hooks.remove();
+                return true;
+            });
+            if (!removed) {
+                records.drop(worktree);
+                return undefined;
+            }
+        } finally {
+            hooks.dispose();
+        }
     } catch (error) {
         return { worktree, error: describe(error) };
     }
@@ -122,7 +145,8 @@ function finishedTurn(child: SeshChild): boolean {
 async function unchanged(worktree: ChildWorktree): Promise<boolean> {
     if ((await checkedOutBranch(worktree.path)) !== worktree.branch) return false;
     if (await hasUncommittedChanges(worktree.path)) return false;
-    return (await branchTip(worktree.path, worktree.branch)) === worktree.startingCommit;
+    if ((await branchTip(worktree.path, worktree.branch)) !== worktree.startingCommit) return false;
+    return (await commitOf(worktree.path, "HEAD")) === worktree.startingCommit;
 }
 
 /** One spelling per folder, so a path Sesh reports through a symlink still matches. */

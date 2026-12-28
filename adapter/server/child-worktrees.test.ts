@@ -726,10 +726,10 @@ describe("proposal.0010 cleanup when a child's turn ends", () => {
         }, 60_000);
     }
 
-    test("a commit made while removal hooks run keeps the child's branch", async () => {
+    test("a commit made while removal hooks run keeps the child's worktree and branch", async () => {
         const repo = repository();
         const host = sesh();
-        const { session } = await launchedChild(repo, host, 2);
+        const { session, worktree } = await launchedChild(repo, host, 2);
         const [branch] = picoBranches(repo.checkout);
         const config = join(repo.checkout, ".config", "wt.toml");
         writeFileSync(
@@ -741,8 +741,8 @@ describe("proposal.0010 cleanup when a child's turn ends", () => {
         await session.prompt("next turn");
 
         expect(git(repo.checkout, "log", "-1", "--format=%s", branch!)).toBe("late");
-        const [removal] = removals(session.updates());
-        expect(textOf(removal)).toContain(branch!);
+        expect(existsSync(worktree)).toBe(true);
+        expect(removals(session.updates())).toEqual([]);
     }, 60_000);
 
     test("Sesh naming the child's folder by another path still finds the child", async () => {

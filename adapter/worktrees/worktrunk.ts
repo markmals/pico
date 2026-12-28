@@ -91,7 +91,7 @@ export async function createWorktree(
 }
 
 /**
- * Removes a worktree, waiting for the project's `pre-remove` hooks, and keeps its branch:
+ * Removes a worktree with its configured hooks and keeps its branch:
  * whatever the user's own Worktrunk settings say, Pico deletes branches itself, and only when
  * nothing has moved them. `force` also discards uncommitted files, for a worktree nothing has
  * worked in yet.
@@ -99,17 +99,24 @@ export async function createWorktree(
 export async function removeWorktree(
     wt: string,
     request: { checkout: string; worktree: string; force: boolean },
+    env?: NodeJS.ProcessEnv,
 ): Promise<void> {
-    const run = await runWorktrunk(wt, [
-        "-C",
-        request.checkout,
-        "remove",
-        request.worktree,
-        "--foreground",
-        "--no-delete-branch",
-        "--yes",
-        ...(request.force ? ["--force"] : []),
-    ]);
+    const run = await runWorktrunk(
+        wt,
+        [
+            "-C",
+            request.checkout,
+            "remove",
+            request.worktree,
+            "--foreground",
+            "--no-delete-branch",
+            "--yes",
+            ...(request.force ? ["--force"] : []),
+        ],
+        undefined,
+        undefined,
+        env,
+    );
     if (run.exitCode !== 0) {
         throw new WorktrunkError(
             `Worktrunk couldn't remove the worktree ${request.worktree} (exit ${run.exitCode}):\n${run.output}`,
@@ -117,23 +124,24 @@ export async function removeWorktree(
     }
 }
 
-interface WorktrunkRun {
+export interface WorktrunkRun {
     exitCode: number;
     stdout: string;
     /** What Worktrunk and its hooks wrote to stderr: its progress and its errors. */
     output: string;
 }
 
-async function runWorktrunk(
+export async function runWorktrunk(
     wt: string,
     args: readonly string[],
     onOutput?: (output: string) => void,
     signal?: AbortSignal,
+    env: NodeJS.ProcessEnv = folderGitEnv(),
 ): Promise<WorktrunkRun> {
     signal?.throwIfAborted();
     // Its own process group, so stopping it also stops the hooks it is running.
     const run = Bun.spawn([wt, ...args], {
-        env: folderGitEnv(),
+        env,
         stdin: "ignore",
         stdout: "pipe",
         stderr: "pipe",

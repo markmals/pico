@@ -1,4 +1,5 @@
 import { stripGitRepoLocationEnv } from "@oh-my-pi/pi-utils/env";
+import { closeSync, fstatSync, lstatSync, openSync, unlinkSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -57,6 +58,40 @@ export async function hasUncommittedChanges(checkout: string): Promise<boolean> 
 export async function branchTip(checkout: string, branch: string): Promise<string | undefined> {
     const run = await git(checkout, ["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`]);
     return run.exitCode === 0 ? run.stdout : undefined;
+}
+
+/** Holds Git's write locks across the final safety check and removal, after hooks have finished. */
+export async function withWorktreeWriteLock<T>(
+    worktree: string,
+    operation: () => Promise<T>,
+): Promise<T> {
+    const run = await git(worktree, ["rev-parse", "--absolute-git-dir"]);
+    if (run.exitCode !== 0) throw new Error(run.stderr);
+    const locks: { file: string; descriptor: number }[] = [];
+    try {
+        for (const name of ["HEAD.lock", "index.lock"]) {
+            const file = path.join(run.stdout, name);
+            locks.push({ file, descriptor: openSync(file, "wx", 0o600) });
+        }
+        return await operation();
+    } finally {
+        releaseWorktreeLocks(locks);
+    }
+}
+
+function releaseWorktreeLocks(locks: { file: string; descriptor: number }[]): void {
+    let failure: unknown;
+    for (const lock of locks.reverse()) {
+        try {
+            // Removal may delete the lock directory; skip a lock with a different inode.
+            if (lstatSync(lock.file).ino === fstatSync(lock.descriptor).ino) unlinkSync(lock.file);
+        } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== "ENOENT") failure ??= error;
+        } finally {
+            closeSync(lock.descriptor);
+        }
+    }
+    if (failure !== undefined) throw failure;
 }
 
 /** The commit a revision names, or undefined when it names none. */

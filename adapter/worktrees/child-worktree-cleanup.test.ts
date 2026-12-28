@@ -331,6 +331,76 @@ process.exit(run.exitCode);
         }
     });
 
+    for (const [kind, invalid] of [
+        ["syntax", "[invalid"],
+        ["type", "worktree-path = []"],
+    ] as const) {
+        test(`an invalid system configuration (${kind}) keeps the worktree despite a valid user file`, async () => {
+            const f = fixture();
+            f.hooks(":");
+            const userConfig = path.join(path.dirname(f.checkout), "user.toml");
+            const systemConfig = path.join(path.dirname(f.checkout), "system.toml");
+            writeFileSync(userConfig, 'worktree-path = "../custom.{{ branch }}"\n');
+            writeFileSync(systemConfig, invalid);
+            const previous = {
+                WORKTRUNK_CONFIG_PATH: process.env.WORKTRUNK_CONFIG_PATH,
+                WORKTRUNK_SYSTEM_CONFIG_PATH: process.env.WORKTRUNK_SYSTEM_CONFIG_PATH,
+            };
+            process.env.WORKTRUNK_CONFIG_PATH = userConfig;
+            process.env.WORKTRUNK_SYSTEM_CONFIG_PATH = systemConfig;
+            try {
+                const result = await cleanUpChildWorktrees(f.records, f.queries);
+                expect(result.removals[0]?.error).toContain("system.toml");
+                expect(existsSync(f.worktree)).toBe(true);
+                expect(f.records.open).toHaveLength(1);
+                expect(existsSync(f.log)).toBe(false);
+                expect(existsSync(f.post)).toBe(false);
+            } finally {
+                for (const [key, value] of Object.entries(previous)) {
+                    if (value === undefined) delete process.env[key];
+                    else process.env[key] = value;
+                }
+            }
+        });
+    }
+
+    test("a changed system hook configuration keeps the worktree until the next attempt", async () => {
+        const f = fixture();
+        f.hooks(":");
+        const root = path.dirname(f.checkout);
+        const userConfig = path.join(root, "user.toml");
+        const systemConfig = path.join(root, "system.toml");
+        const systemLog = path.join(root, "system.log");
+        writeFileSync(userConfig, 'worktree-path = "../custom.{{ branch }}"\n');
+        writeFileSync(
+            systemConfig,
+            `pre-remove = '''printf 'ran\\n' >> '${systemLog}'; printf '\\n' > '${systemConfig}' '''\n`,
+        );
+        const previous = {
+            WORKTRUNK_CONFIG_PATH: process.env.WORKTRUNK_CONFIG_PATH,
+            WORKTRUNK_SYSTEM_CONFIG_PATH: process.env.WORKTRUNK_SYSTEM_CONFIG_PATH,
+        };
+        process.env.WORKTRUNK_CONFIG_PATH = userConfig;
+        process.env.WORKTRUNK_SYSTEM_CONFIG_PATH = systemConfig;
+        try {
+            const result = await cleanUpChildWorktrees(f.records, f.queries);
+            expect(result.removals[0]?.error).toContain("system configuration changed");
+            expect(existsSync(f.worktree)).toBe(true);
+            expect(existsSync(f.post)).toBe(false);
+            expect(readFileSync(systemLog, "utf8")).toBe("ran\n");
+            const retried = await cleanUpChildWorktrees(f.records, f.queries);
+            expect(retried.removals[0]?.error).toBeUndefined();
+            expect(existsSync(f.worktree)).toBe(false);
+            expect(readFileSync(systemLog, "utf8")).toBe("ran\n");
+            expect(await waitUntil(() => existsSync(f.post), 1000)).toBe(true);
+        } finally {
+            for (const [key, value] of Object.entries(previous)) {
+                if (value === undefined) delete process.env[key];
+                else process.env[key] = value;
+            }
+        }
+    });
+
     test("a malformed approvals file does not block an already approved removal", async () => {
         const f = fixture();
         f.hooks(":");

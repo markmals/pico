@@ -14,17 +14,19 @@ const configuration = z.object({
 });
 const command = z.union([z.string(), z.record(z.string())]);
 const hook = z.union([command, z.array(command)]);
-const configPaths = [
-    "WORKTRUNK_CONFIG_PATH",
-    "WORKTRUNK_PROJECT_CONFIG_PATH",
-    "WORKTRUNK_SYSTEM_CONFIG_PATH",
-] as const;
-
 type Configuration = Record<string, unknown>;
+
+interface SystemConfiguration {
+    path: string;
+    contents: string | undefined;
+}
 
 export interface RemovalHookConfiguration {
     env: NodeJS.ProcessEnv;
+    /** Use --config, not an environment override: detached renderers need the original settings. */
+    userConfigPath: string;
     preRemoveReceipt: string | undefined;
+    assertSystemUnchanged(): void;
     omitPreRemove(): void;
     dispose(): void;
 }
@@ -38,22 +40,20 @@ export async function snapshotRemovalConfiguration(
     const dispose = () => rmSync(folder, { recursive: true, force: true });
     try {
         const env = folderGitEnv();
+        const originalProjectConfig = env.WORKTRUNK_PROJECT_CONFIG_PATH;
+        if (originalProjectConfig !== undefined)
+            env.PICO_ORIGINAL_WORKTRUNK_PROJECT_CONFIG_PATH = originalProjectConfig;
         const restoreEnvironment =
-            configPaths
-                .map(name => {
-                    const original = env[name];
-                    if (original === undefined) return `unset ${name}`;
-                    env[`PICO_ORIGINAL_${name}`] = original;
-                    return `export ${name}="$PICO_ORIGINAL_${name}"; unset PICO_ORIGINAL_${name}`;
-                })
-                .join("\n") + "\n";
+            originalProjectConfig === undefined
+                ? "unset WORKTRUNK_PROJECT_CONFIG_PATH\n"
+                : 'export WORKTRUNK_PROJECT_CONFIG_PATH="$PICO_ORIGINAL_WORKTRUNK_PROJECT_CONFIG_PATH"; unset PICO_ORIGINAL_WORKTRUNK_PROJECT_CONFIG_PATH\n';
         const projects = z.record(z.record(z.unknown())).parse(selected.user.projects ?? {});
         if (selected.user.projects !== undefined) selected.user.projects = projects;
         const scopes = [selected.user, selected.project, ...Object.values(projects)];
         for (const scope of scopes) restoreHookEnvironment(scope, restoreEnvironment);
-        env.WORKTRUNK_CONFIG_PATH = path.join(folder, "user.toml");
-        env.WORKTRUNK_PROJECT_CONFIG_PATH = path.join(folder, "project.toml");
-        env.WORKTRUNK_SYSTEM_CONFIG_PATH = path.join(folder, "absent-system.toml");
+        const userConfigPath = path.join(folder, "user.toml");
+        const projectConfigPath = path.join(folder, "project.toml");
+        env.WORKTRUNK_PROJECT_CONFIG_PATH = projectConfigPath;
         const hasPreRemove = scopes.some(scope => scope["pre-remove"] !== undefined);
         const preRemoveReceipt = hasPreRemove
             ? path.join(folder, "pre-remove-complete")
@@ -68,21 +68,30 @@ export async function snapshotRemovalConfiguration(
             ];
         }
         const save = () => {
-            writeFileSync(env.WORKTRUNK_CONFIG_PATH!, Bun.TOML.stringify(selected.user), {
+            writeFileSync(userConfigPath, Bun.TOML.stringify(selected.user), {
                 mode: 0o600,
             });
-            writeFileSync(
-                env.WORKTRUNK_PROJECT_CONFIG_PATH!,
-                Bun.TOML.stringify(selected.project),
-                { mode: 0o600 },
-            );
+            writeFileSync(projectConfigPath, Bun.TOML.stringify(selected.project), { mode: 0o600 });
         };
         save();
         return {
             env,
+            userConfigPath,
             preRemoveReceipt,
+            assertSystemUnchanged() {
+                const system = selected.system;
+                if (
+                    system !== undefined &&
+                    readConfigurationSource(system.path) !== system.contents
+                ) {
+                    throw new WorktrunkError(
+                        "Worktrunk's system configuration changed during cleanup. The worktree was kept; retry cleanup with the new configuration.",
+                    );
+                }
+            },
             omitPreRemove() {
-                for (const scope of scopes) delete scope["pre-remove"];
+                // Empty hooks override the system layer; deleting the keys would reveal it again.
+                for (const scope of scopes) scope["pre-remove"] = [];
                 save();
             },
             dispose,
@@ -96,7 +105,11 @@ export async function snapshotRemovalConfiguration(
 async function loadConfiguration(
     wt: string,
     checkout: string,
-): Promise<{ user: Configuration; project: Configuration }> {
+): Promise<{
+    user: Configuration;
+    project: Configuration;
+    system: SystemConfiguration | undefined;
+}> {
     const shown = await runWorktrunk(wt, ["-C", checkout, "config", "show", "--format=json"]);
     const selected = configuration.parse(JSON.parse(shown.stdout));
     // config show can fail for approvals or list columns even though both hook sources loaded.
@@ -106,14 +119,33 @@ async function loadConfiguration(
     ) {
         throw new WorktrunkError(`Could not load removal hook configuration:\n${shown.output}`);
     }
+    const systemPath =
+        selected.system.path === null ? undefined : path.resolve(checkout, selected.system.path);
+    const system =
+        systemPath === undefined
+            ? undefined
+            : {
+                  path: systemPath,
+                  contents: selected.system.exists ? readFileSync(systemPath, "utf8") : undefined,
+              };
     return {
         user:
             selected.user.config ??
-            (selected.system.exists && selected.system.path !== null
-                ? (Bun.TOML.parse(readFileSync(selected.system.path, "utf8")) as Configuration)
-                : {}),
+            (system?.contents === undefined
+                ? {}
+                : (Bun.TOML.parse(system.contents) as Configuration)),
         project: selected.project.config ?? {},
+        system,
     };
+}
+
+function readConfigurationSource(file: string): string | undefined {
+    try {
+        return readFileSync(file, "utf8");
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+        throw error;
+    }
 }
 
 function restoreHookEnvironment(config: Configuration, prefix: string): void {

@@ -98,7 +98,7 @@ export async function createWorktree(
  */
 export async function removeWorktree(
     wt: string,
-    request: { checkout: string; worktree: string; force: boolean },
+    request: { checkout: string; worktree: string; force: boolean; userConfigPath?: string },
     env?: NodeJS.ProcessEnv,
 ): Promise<void> {
     const run = await runWorktrunk(
@@ -106,6 +106,7 @@ export async function removeWorktree(
         [
             "-C",
             request.checkout,
+            ...(request.userConfigPath === undefined ? [] : ["--config", request.userConfigPath]),
             "remove",
             request.worktree,
             "--foreground",

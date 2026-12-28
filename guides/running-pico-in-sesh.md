@@ -281,7 +281,7 @@ At the start and end of each parent turn, and when the parent session closes, Pi
 
 - **Nothing changed:** when a finished child is still on its own branch, at the commit it started from, with no uncommitted or untracked files (ignored files don't count), Pico removes its worktree and branch. The removal appears in the conversation as its own tool call. A follow-up message to that child then fails because its folder is gone: give each child a complete task, and start a new child for more work. If the branch gains a commit while the removal runs, Pico keeps the branch and says so. Your own Worktrunk settings about deleting branches don't change this.
 - **Something changed:** the worktree and branch stay, and Pico never removes them. A child that made commits, left files, switched to another branch, or detached its HEAD has changed something. Pico checks again after `pre-remove` hooks finish, retaining commits, tracked changes, and nonignored untracked files saved by those hooks, including a detached-HEAD commit. `post-remove` hooks run only if the worktree was removed. Review the branch and bring it into your work deliberately, for example with `wt merge <parent branch>` from the child's worktree, or with git. Nothing is merged for you.
-- **A failed removal** shows as a failed tool call with its cause, such as a failing `pre-remove` hook, and Pico tries again at the next turn.
+- **A failed removal** shows as a failed tool call with its cause, such as a failing `pre-remove` hook or a change to Worktrunk's system configuration while the hooks ran. Pico tries again at the next turn.
 
 These checks continue after Pico restarts, when Sesh reopens the parent session. Worktrees Sesh created for children before this version are untouched.
 

@@ -15,9 +15,10 @@ export async function prepareRemovalHooks(
     request: { checkout: string; worktree: string },
 ): Promise<RemovalHooks> {
     const snapshot = await snapshotRemovalConfiguration(wt, request.checkout);
-    const removal = { ...request, force: false };
+    const removal = { ...request, force: false, userConfigPath: snapshot.userConfigPath };
     return {
         async runPreRemove() {
+            snapshot.assertSystemUnchanged();
             if (snapshot.preRemoveReceipt === undefined) return;
             try {
                 await removeWorktree(wt, removal, snapshot.env);
@@ -28,6 +29,7 @@ export async function prepareRemovalHooks(
             throw new WorktrunkError("Worktrunk did not stop at Pico's pre-remove safety check.");
         },
         async remove() {
+            snapshot.assertSystemUnchanged();
             snapshot.omitPreRemove();
             await removeWorktree(wt, removal, snapshot.env);
         },

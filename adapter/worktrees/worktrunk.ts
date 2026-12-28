@@ -81,7 +81,7 @@ export async function createWorktree(
             `Worktrunk couldn't create the child's worktree (exit ${run.exitCode}):\n${run.output}`,
         );
     }
-    const result = lastJsonLine(run.stdout);
+    const result = parseWorktree(run.stdout);
     if (typeof result?.path !== "string" || typeof result.branch !== "string") {
         throw new WorktrunkError(
             `Worktrunk reported success but not the worktree it created. Its output was:\n${run.stdout}\n${run.output}`,
@@ -169,14 +169,9 @@ function stopGroup(pid: number): void {
     setTimeout(() => signalGroup("SIGKILL"), STOP_GRACE_MS).unref();
 }
 
-function lastJsonLine(stdout: string): Record<string, unknown> | undefined {
-    const line = stdout
-        .split("\n")
-        .map(text => text.trim())
-        .findLast(text => text.startsWith("{"));
-    if (line === undefined) return undefined;
+function parseWorktree(stdout: string): Record<string, unknown> | undefined {
     try {
-        return JSON.parse(line) as Record<string, unknown>;
+        return JSON.parse(stdout) as Record<string, unknown>;
     } catch {
         return undefined;
     }

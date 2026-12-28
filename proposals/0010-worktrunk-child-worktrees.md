@@ -2,7 +2,7 @@
 id: proposal.0010
 title: Worktrunk Worktrees for Child Sessions
 authors: [Mark Malstrom]
-status: active-review
+status: implemented
 pull-request: https://github.com/markmals/pico/pull/55
 issues: []
 supersedes: []
@@ -13,6 +13,16 @@ supersedes: []
 ## Summary
 
 Before a Pico child starts, Pico creates its worktree with Worktrunk: a new branch from the parent's last commit, set up by blocking `pre-start` hooks. Failed creation fails the launch; unchanged worktrees are removed after the child's turn. OMP's worktree handling, which breaks `git worktree add` in `pico`, is removed.
+
+## Acceptance and delivery
+
+Mark accepted the implementation on 2026-12-28 and authorized merging PR #55 and cleaning up its preview. The [readiness update](https://github.com/markmals/pico/pull/55#issuecomment-8143670010) records the verified behavior and the accepted differences from the original wording:
+
+- A detached parent supplies its HEAD commit as the base because Worktrunk's `@` requires a branch.
+- Cleanup also requires the child to remain on its own branch and HEAD. It rechecks after blocking removal hooks and retains their commits and tracked or nonignored file changes. A system-configuration change during those hooks keeps the worktree for a retry.
+- Branch deletion is guarded by the starting commit. A branch that advances is retained, including during failed-launch rollback.
+
+Implementation acceptance does not constitute a release. The release's tap PR must still add `depends_on "worktrunk"` to `Formula/pico.rb` (`pico-3b8.5`); publishing remains separately authorized.
 
 ## Motivation
 

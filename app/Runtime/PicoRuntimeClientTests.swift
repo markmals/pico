@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 import Testing
 
@@ -88,6 +87,52 @@ struct PicoRuntimeClientTests {
 
         let failure = await #expect(throws: PicoCommandError.self) {
             try await client.version(of: location)
+        }
+
+        #expect(failure?.message.contains(pico.path) == true)
+    }
+
+    @Test("installed versions are what the command's version get reports")
+    func readsTheInstalledVersions() async throws {
+        let directory = try TemporaryTestDirectory()
+        defer { directory.remove() }
+        let pico = try directory.script(
+            "pico",
+            #"""
+            [ "$1 $2" = "version get" ] || exit 2
+            printf '{"apiVersion":1,"item":{"pico":"0.3.0","omp":"18.14.0"}}'
+            """#
+        )
+        let client = PicoRuntimeClient(executableOverride: pico.path, homebrew: .fixed(nil))
+
+        let versions = try await client.installedVersions(of: client.locate())
+
+        #expect(versions == InstalledVersions(pico: "0.3.0", omp: "18.14.0"))
+    }
+
+    @Test(
+        "an empty or whitespace-only version is refused instead of displayed",
+        arguments: ["pico", "omp"],
+        ["", " \t\n"]
+    )
+    func refusesAnAnswerWithoutBothVersions(component: String, missingVersion: String) async throws
+    {
+        let directory = try TemporaryTestDirectory()
+        defer { directory.remove() }
+        var versions = ["pico": "0.3.0", "omp": "18.14.0"]
+        versions[component] = missingVersion
+        let document = String(
+            decoding: try JSONSerialization.data(withJSONObject: [
+                "apiVersion": 1, "item": versions,
+            ]),
+            as: UTF8.self
+        )
+        let pico = try directory.script("pico", "printf '%s' '\(document)'")
+        let client = PicoRuntimeClient(executableOverride: pico.path, homebrew: .fixed(nil))
+        let location = try client.locate()
+
+        let failure = await #expect(throws: PicoCommandError.self) {
+            try await client.installedVersions(of: location)
         }
 
         #expect(failure?.message.contains(pico.path) == true)

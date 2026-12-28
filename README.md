@@ -97,7 +97,7 @@ In the repository today:
 - `AGENTS.md`, `PROCESS.md`, `.agents/rules/`, `.agents/skills/` and `.agents/templates/`: the process, the binding rules, and the record templates.
 - `.omp/extensions/`, the harness lifecycle wiring: the gate on session stop, formatting after an edit, and `bd prime` once per session.
 - `hk.pkl`, `.oxfmtrc.jsonc`, `.oxlintrc.jsonc`, `tsconfig.json`, `.changeset/`, and the mise and Bun lockfiles.
-- `app/`, the Mac app's Swift: the window scene, sidebar navigation, six settings panes, the command-backed Models and Settings file connection, and the string catalog.
+- `app/`, the Mac app's Swift: the window scene, sidebar navigation, six settings panes, and string catalog. It connects model settings, runtime checks and installed versions, `intellisense` configuration, and the manual Sesh custom-agent handoff.
 - `Project.swift`, `Tuist.swift`, `Config/Version.xcconfig` and `.swift-format`: the Mac app's project configuration. One macOS target named `Pico`, bundle identifier `me.malstrom.pico`, deployment target macOS 27, Swift 6 with complete strict concurrency, and unsigned.
 - `.github/workflows/ci.yml`, which runs `mise run check`, runs `mise run macos:check` and `mise run pico:verify` on the `xcode-27` macOS runner image, checks every commit subject in a pull request, and rejects a pull request without a changeset.
 - `Formula/pico.rb` in [`markmals/homebrew-tap`](https://github.com/markmals/homebrew-tap), which builds `pico` from a release tag and whose bottles the tap's CI builds.
@@ -106,7 +106,7 @@ Not implemented. Nothing below is faked; where the Mac app shows a control for s
 
 - broader child-session handoff and integration workflows; Autonomous sessions; MCP servers beyond the ones Sesh sends. These remain follow-up work tracked in Beads.
 - approval prompts, by design: Pico auto-approves every tool call.
-- the Mac app's provider sign-in and credential management, runtime readiness or version inspection, Sesh registration, and bundled engine or runtime. Models and the Settings file row use real configuration; the remaining controls are unconnected stubs. Providers & Accounts remains Beads `pico-bfk.7`.
+- the Mac app's provider sign-in and credential management, automatic Sesh registration, and a bundled engine or runtime. Providers & Accounts remains Beads `pico-bfk.7`.
 
 `proposals/` holds proposals 0001–0009, and `guides/` holds their guides. `policies/` holds the [optimistic configuration saves](policies/0001-optimistic-configuration-saves.md) policy; `decisions/` holds only its index README. Empty record directories are healthy, not gaps to fill.
 

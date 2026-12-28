@@ -374,28 +374,17 @@ struct PicoRuntimeClientTests {
     func protectsAnUnlinkedRunningKeg() async throws {
         let homebrew = try FakeHomebrew(installed: nil)
         defer { homebrew.remove() }
-        let executable = homebrew.directory.file("Cellar/pico/0.1.0/bin/pico")
-        try FileManager.default.createDirectory(
-            at: executable.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: executable)
-        let running = Process()
-        let completion = AsyncStream<Void>.makeStream()
-        running.terminationHandler = { _ in
-            completion.continuation.yield(())
-            completion.continuation.finish()
+        let executable = try await homebrew.pourUnlinkedKeg("0.1.0")
+
+        try await whileRunning(executable) {
+            let failure = await #expect(throws: PicoCommandError.self) {
+                try await homebrew.client().perform(.reinstall)
+            }
+            #expect(failure?.message.contains(executable.resolvingSymlinksInPath().path) == true)
+            #expect(
+                !FileManager.default.fileExists(atPath: homebrew.directory.file("installed").path)
+            )
         }
-        running.executableURL = executable
-        running.arguments = ["30"]
-        try running.run()
-        let failure = await #expect(throws: PicoCommandError.self) {
-            try await homebrew.client().perform(.reinstall)
-        }
-        #expect(failure?.message.contains(executable.resolvingSymlinksInPath().path) == true)
-        #expect(!FileManager.default.fileExists(atPath: homebrew.directory.file("installed").path))
-        kill(running.processIdentifier, SIGTERM)
-        for await _ in completion.stream { break }
     }
 
     @Test("cancelling a package action stops Homebrew instead of leaving it running")
@@ -555,6 +544,44 @@ struct FakeHomebrew {
         directory.remove()
     }
 
+    /// Pours a keg of `version` without linking its command. The command is a compiled
+    /// program, not a script: Pico tells a keg is in use from the executables of running
+    /// processes, and a script's executable is its interpreter. A copied system command will
+    /// not do either, because macOS kills a copy of a platform binary for an invalid code
+    /// signature as soon as it starts. Like the Bun-compiled `pico`, clang's output is signed
+    /// ad hoc and runs from anywhere. It prints a line once it runs, then waits until it is
+    /// stopped or its input closes, so it cannot outlive a test process that exits mid-test.
+    func pourUnlinkedKeg(_ version: String) async throws -> URL {
+        let command = directory.file("Cellar/pico/\(version)/bin/pico")
+        try FileManager.default.createDirectory(
+            at: command.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        let source = try directory.text(
+            "pico.c",
+            #"""
+            #include <unistd.h>
+
+            int main(void) {
+                char byte;
+                write(STDOUT_FILENO, "running\n", 8);
+                while (read(STDIN_FILENO, &byte, 1) > 0) {}
+                return 0;
+            }
+            """#
+        )
+        let compiled = try await PicoProcessRun(
+            executable: URL(fileURLWithPath: "/usr/bin/xcrun"),
+            arguments: ["clang", "-o", command.path, source.path],
+            timeout: 30
+        ).run()
+        try #require(
+            compiled.status == 0,
+            "clang failed: \(String(decoding: compiled.standardError, as: UTF8.self))"
+        )
+        return command
+    }
+
     /// The keg Homebrew pours and the command it links into its prefix.
     private func install(_ version: String) throws {
         let keg = directory.file("Cellar/pico/\(version)/bin")
@@ -619,4 +646,33 @@ struct FakeHomebrew {
                 ;;
         esac
         """#
+}
+
+/// Runs `body` while `executable` runs, then stops the program and waits for it to end,
+/// whether or not `body` throws. The program's first output is the proof that it is running:
+/// launched, past the system's code-signing checks, and executing its own code.
+private func whileRunning(_ executable: URL, _ body: () async throws -> Void) async throws {
+    let process = Process()
+    // This process holds the input's write end, so if it dies mid-test the program reads the
+    // end of its input and exits rather than running on.
+    let input = Pipe()
+    let output = Pipe()
+    let (ended, termination) = AsyncStream<Void>.makeStream()
+    process.executableURL = executable
+    process.standardInput = input
+    process.standardOutput = output
+    process.terminationHandler = { _ in termination.finish() }
+    try process.run()
+    let outcome: Result<Void, any Error>
+    do {
+        let announced = try await output.fileHandleForReading.bytes.first { _ in true }
+        try #require(announced != nil, "\(executable.path) ended before it started running")
+        try await body()
+        outcome = .success(())
+    } catch {
+        outcome = .failure(error)
+    }
+    process.terminate()
+    for await _ in ended {}
+    try outcome.get()
 }

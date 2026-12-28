@@ -46,8 +46,8 @@ enum SettingsDestination: String, CaseIterable, Hashable {
     /// Whether the pane still shows settings Pico doesn't read or change yet.
     var hasUnconnectedSettings: Bool {
         switch self {
-        case .models, .sesh: false
-        case .general, .providers, .tools, .diagnostics: true
+        case .models, .tools, .sesh: false
+        case .general, .providers, .diagnostics: true
         }
     }
 

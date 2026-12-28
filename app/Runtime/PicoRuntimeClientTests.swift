@@ -111,14 +111,24 @@ struct PicoRuntimeClientTests {
         #expect(versions == InstalledVersions(pico: "0.3.0", omp: "18.14.0"))
     }
 
-    @Test("an answer missing a version is refused instead of shown as an empty one")
-    func refusesAnAnswerWithoutBothVersions() async throws {
+    @Test(
+        "an empty or whitespace-only version is refused instead of displayed",
+        arguments: ["pico", "omp"],
+        ["", " \t\n"]
+    )
+    func refusesAnAnswerWithoutBothVersions(component: String, missingVersion: String) async throws
+    {
         let directory = try TemporaryTestDirectory()
         defer { directory.remove() }
-        let pico = try directory.script(
-            "pico",
-            #"printf '{"apiVersion":1,"item":{"pico":"0.3.0","omp":""}}'"#
+        var versions = ["pico": "0.3.0", "omp": "18.14.0"]
+        versions[component] = missingVersion
+        let document = String(
+            decoding: try JSONSerialization.data(withJSONObject: [
+                "apiVersion": 1, "item": versions,
+            ]),
+            as: UTF8.self
         )
+        let pico = try directory.script("pico", "printf '%s' '\(document)'")
         let client = PicoRuntimeClient(executableOverride: pico.path, homebrew: .fixed(nil))
         let location = try client.locate()
 

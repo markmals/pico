@@ -125,7 +125,8 @@ struct PicoRuntimeClient: PicoRuntimeServing {
         let output = try await PicoCommand(executable: URL(fileURLWithPath: location.path))
             .run(["version", "get"])
         guard let document = try? JSONDecoder().decode(VersionDocument.self, from: output),
-            !document.item.pico.isEmpty, !document.item.omp.isEmpty
+            !document.item.pico.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            !document.item.omp.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else {
             throw PicoCommandError(message: .answerWithoutVersions(path: location.path))
         }

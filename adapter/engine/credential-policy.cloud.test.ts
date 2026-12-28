@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -61,30 +61,31 @@ async function probe(): Promise<CloudPolicyReport> {
     return JSON.parse(out) as CloudPolicyReport;
 }
 
-afterEach(() => {
-    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-});
-
 describe("proposal.0009 a remote provider that authenticates itself", () => {
-    test("none resolves a credential from the machine's own configuration while Pico has bound nothing", async () => {
-        const report = await probe();
+    let report: CloudPolicyReport;
 
+    // Cold SDK startup in the child can exceed Bun's default test deadline under build load.
+    beforeAll(async () => {
+        report = await probe();
+    }, 15_000);
+
+    afterAll(() => {
+        for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+    });
+
+    test("none resolves a credential from the machine's own configuration while Pico has bound nothing", () => {
         // The fabricated AWS environment really does open an ambient route, so the refusal
         // below is about a provider that could otherwise have been served, not an empty set.
         expect(report.ambient).not.toEqual([]);
         expect(report.resolved).toEqual([]);
     });
 
-    test("none is offered as an available model provider either, so discovery never probes one", async () => {
-        const report = await probe();
-
+    test("none is offered as an available model provider either, so discovery never probes one", () => {
         expect(report.ambient).not.toEqual([]);
         expect(report.available).toEqual([]);
     });
 
-    test("genuinely keyless local discovery still resolves without any credential", async () => {
-        const report = await probe();
-
+    test("genuinely keyless local discovery still resolves without any credential", () => {
         // The SDK's implicit local providers answer with its no-auth sentinel; `lm-studio` among
         // them is what the offline smoke runs on, and none of them is a remote provider.
         expect(report.localDiscovery).not.toEqual([]);
@@ -94,9 +95,7 @@ describe("proposal.0009 a remote provider that authenticates itself", () => {
         }
     });
 
-    test("the SDK's virtual providers keep resolving, and gain no ambient route doing so", async () => {
-        const report = await probe();
-
+    test("the SDK's virtual providers keep resolving, and gain no ambient route doing so", () => {
         // `local` hosts models the runtime serves itself and `web` backs the web-search tool,
         // whose policy this proposal does not change. Neither is a vendor endpoint, so neither
         // may acquire a credential source from the machine's configuration.

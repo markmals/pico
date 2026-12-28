@@ -374,12 +374,8 @@ struct PicoRuntimeClientTests {
     func protectsAnUnlinkedRunningKeg() async throws {
         let homebrew = try FakeHomebrew(installed: nil)
         defer { homebrew.remove() }
-        let executable = homebrew.directory.file("Cellar/pico/0.1.0/bin/pico")
-        try FileManager.default.createDirectory(
-            at: executable.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: executable)
+        let executable = try await makeKegProcess(in: homebrew.directory)
+        let ready = homebrew.directory.file("keg.pid")
         let running = Process()
         let completion = AsyncStream<Void>.makeStream()
         running.terminationHandler = { _ in
@@ -387,14 +383,22 @@ struct PicoRuntimeClientTests {
             completion.continuation.finish()
         }
         running.executableURL = executable
-        running.arguments = ["30"]
+        running.arguments = [ready.path]
         try running.run()
-        let failure = await #expect(throws: PicoCommandError.self) {
-            try await homebrew.client().perform(.reinstall)
+
+        if await recordedProcessIdentifier(at: ready) == running.processIdentifier {
+            let failure = await #expect(throws: PicoCommandError.self) {
+                try await homebrew.client().perform(.reinstall)
+            }
+            #expect(failure?.message.contains(executable.resolvingSymlinksInPath().path) == true)
+            let installed = homebrew.directory.file("installed")
+            #expect(!FileManager.default.fileExists(atPath: installed.path))
+            #expect(running.isRunning)
+        } else {
+            Issue.record("The keg fixture did not report its PID")
         }
-        #expect(failure?.message.contains(executable.resolvingSymlinksInPath().path) == true)
-        #expect(!FileManager.default.fileExists(atPath: homebrew.directory.file("installed").path))
-        kill(running.processIdentifier, SIGTERM)
+
+        if running.isRunning { running.terminate() }
         for await _ in completion.stream { break }
     }
 
@@ -471,6 +475,38 @@ struct PicoRuntimeClientTests {
         #expect(failure?.message.contains("brew info") == true)
     }
 
+    private func makeKegProcess(in directory: TemporaryTestDirectory) async throws -> URL {
+        let executable = directory.file("Cellar/pico/0.1.0/bin/pico")
+        try FileManager.default.createDirectory(
+            at: executable.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        // macOS can kill a copy of a platform binary when it runs outside the system volume.
+        let source = try directory.text(
+            "keg.c",
+            """
+            #include <stdio.h>
+            #include <unistd.h>
+
+            int main(int argc, char **argv) {
+                if (argc != 2) return 1;
+                FILE *ready = fopen(argv[1], "w");
+                if (ready == NULL) return 1;
+                fprintf(ready, "%d\\n", getpid());
+                if (fclose(ready) == EOF) return 1;
+                return sleep(30) != 0;
+            }
+            """
+        )
+        let compilation = try await PicoProcessRun(
+            executable: URL(fileURLWithPath: "/usr/bin/clang"),
+            arguments: [source.path, "-o", executable.path],
+            timeout: 15
+        ).run()
+        let diagnostic = String(decoding: compilation.standardError, as: UTF8.self)
+        try #require(compilation.status == 0, Comment(rawValue: diagnostic))
+        return executable
+    }
 }
 
 /// A Homebrew installation made of scripts. Its `brew` answers from state it keeps on disk

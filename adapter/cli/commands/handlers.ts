@@ -14,6 +14,7 @@ import { modelsGet, modelsList } from "./models.ts";
 import { providersGet, providersList, providersUpdate } from "./providers.ts";
 import { settingsGet } from "./settings-get.ts";
 import { settingsUpdate } from "./settings-update.ts";
+import { versionGet } from "./version.ts";
 
 export type HandledCommand =
     | "models list"
@@ -27,7 +28,8 @@ export type HandledCommand =
     | "credentials get"
     | "credentials create"
     | "credentials delete"
-    | "intellisense check";
+    | "intellisense check"
+    | "version get";
 
 export type CommandHandlers = Record<HandledCommand, CommandHandler>;
 
@@ -65,5 +67,6 @@ export function createCommandHandlers(context: HandlerContext): CommandHandlers 
         "credentials create": credentialsCreate(context),
         "credentials delete": credentialsDelete(context),
         "intellisense check": intellisenseCheck(context),
+        "version get": versionGet(),
     };
 }

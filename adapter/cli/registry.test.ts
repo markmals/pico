@@ -21,6 +21,7 @@ const DECLARED = [
     "credentials delete",
     "auth login",
     "intellisense check",
+    "version get",
 ];
 
 describe("proposal.0007 command registry", () => {
@@ -83,6 +84,7 @@ describe("proposal.0007 command registry", () => {
             "credentials delete": "writes",
             "auth login": "writes",
             "intellisense check": "reads",
+            "version get": "none",
         });
     });
 

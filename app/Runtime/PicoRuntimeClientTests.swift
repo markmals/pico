@@ -93,6 +93,52 @@ struct PicoRuntimeClientTests {
         #expect(failure?.message.contains(pico.path) == true)
     }
 
+    @Test("installed versions are what the command's version get reports")
+    func readsTheInstalledVersions() async throws {
+        let directory = try TemporaryTestDirectory()
+        defer { directory.remove() }
+        let pico = try directory.script(
+            "pico",
+            #"""
+            [ "$1 $2" = "version get" ] || exit 2
+            printf '{"apiVersion":1,"item":{"pico":"0.3.0","omp":"18.14.0"}}'
+            """#
+        )
+        let client = PicoRuntimeClient(executableOverride: pico.path, homebrew: .fixed(nil))
+
+        let versions = try await client.installedVersions(of: client.locate())
+
+        #expect(versions == InstalledVersions(pico: "0.3.0", omp: "18.14.0"))
+    }
+
+    @Test(
+        "an empty or whitespace-only version is refused instead of displayed",
+        arguments: ["pico", "omp"],
+        ["", " \t\n"]
+    )
+    func refusesAnAnswerWithoutBothVersions(component: String, missingVersion: String) async throws
+    {
+        let directory = try TemporaryTestDirectory()
+        defer { directory.remove() }
+        var versions = ["pico": "0.3.0", "omp": "18.14.0"]
+        versions[component] = missingVersion
+        let document = String(
+            decoding: try JSONSerialization.data(withJSONObject: [
+                "apiVersion": 1, "item": versions,
+            ]),
+            as: UTF8.self
+        )
+        let pico = try directory.script("pico", "printf '%s' '\(document)'")
+        let client = PicoRuntimeClient(executableOverride: pico.path, homebrew: .fixed(nil))
+        let location = try client.locate()
+
+        let failure = await #expect(throws: PicoCommandError.self) {
+            try await client.installedVersions(of: location)
+        }
+
+        #expect(failure?.message.contains(pico.path) == true)
+    }
+
     @Test("the formula's published version and the keg Homebrew has linked are read")
     func readsTheFormula() async throws {
         let homebrew = try FakeHomebrew(stable: "0.2.0", installed: "0.1.0")
@@ -379,7 +425,16 @@ struct PicoRuntimeClientTests {
             at: executable.deletingLastPathComponent(),
             withIntermediateDirectories: true
         )
-        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: executable)
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/cat"), to: executable)
+        // A relocated Apple platform signature can be killed before process inspection runs.
+        let signing = try await PicoProcessRun(
+            executable: URL(fileURLWithPath: "/usr/bin/codesign"),
+            arguments: ["--force", "--sign", "-", executable.path],
+            timeout: 10
+        ).run()
+        try #require(signing.status == 0)
+        let input = Pipe()
+        let output = Pipe()
         let running = Process()
         let completion = AsyncStream<Void>.makeStream()
         running.terminationHandler = { _ in
@@ -387,14 +442,21 @@ struct PicoRuntimeClientTests {
             completion.continuation.finish()
         }
         running.executableURL = executable
-        running.arguments = ["30"]
+        running.standardInput = input
+        running.standardOutput = output
         try running.run()
+        let ready = Data("ready\n".utf8)
+        input.fileHandleForWriting.write(ready)
+        #expect(output.fileHandleForReading.readData(ofLength: ready.count) == ready)
+        #expect(running.isRunning)
         let failure = await #expect(throws: PicoCommandError.self) {
             try await homebrew.client().perform(.reinstall)
         }
         #expect(failure?.message.contains(executable.resolvingSymlinksInPath().path) == true)
         #expect(!FileManager.default.fileExists(atPath: homebrew.directory.file("installed").path))
+        #expect(running.isRunning)
         kill(running.processIdentifier, SIGTERM)
+        input.fileHandleForWriting.closeFile()
         for await _ in completion.stream { break }
     }
 

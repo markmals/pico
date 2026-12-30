@@ -1,6 +1,6 @@
 # Attribution
 
-Source: the `appkit-packaging` skill from [markmals/mac-dev-skills](https://github.com/markmals/mac-dev-skills) (`plugins/appkit/skills/appkit-packaging`), vendored on 2026-10-25.
+Source: the `appkit-packaging` skill from [proj-theseus/mac-dev-skills](https://github.com/proj-theseus/mac-dev-skills) (`plugins/appkit/skills/appkit-packaging`), vendored on 2026-10-25.
 
 The bundled scripts (`scripts/notarize.ts`, `scripts/app-store-upload.ts`, `scripts/mas-export-submit.ts`) were ported from the upstream bash versions; they are usable standalone and need nothing but Bun ≥ 1.4.4 and the Apple tools they drive.
 
